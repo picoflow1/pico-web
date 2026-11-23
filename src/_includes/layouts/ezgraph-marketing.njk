@@ -35,18 +35,18 @@
       <nav class="eg-nav" aria-label="EZGraph navigation">
         <a href="/ezgraph/why/"{% if page.url == '/ezgraph/why/' %} aria-current="page"{% endif %}>Why EZGraph</a>
         <a href="/ezgraph/workflows/"{% if page.url == '/ezgraph/workflows/' or page.url == '/ezgraph/quote-graph/' %} aria-current="{% if page.url == '/ezgraph/workflows/' %}page{% else %}true{% endif %}"{% endif %}>Workflows</a>
-        <a href="/ezgraph/compare/langgraph/"{% if ezgraphCompare %} aria-current="{% if page.url == '/ezgraph/compare/langgraph/' %}page{% else %}true{% endif %}"{% endif %}>vs. LangGraph</a>
+        <a href="/ezgraph/compare/langgraph/"{% if ezgraphCompare %} aria-current="{% if page.url == '/ezgraph/compare/langgraph/' %}page{% else %}true{% endif %}"{% endif %}>EZGraph + LangGraph</a>
         <a href="/ezgraph/docs/developer-guide/"{% if ezgraphDocument or ezgraphDocs %} aria-current="{% if page.url == '/ezgraph/docs/developer-guide/' %}page{% else %}true{% endif %}"{% endif %}>Docs</a>
         <a href="/ezgraph/license/"{% if page.url == '/ezgraph/license/' %} aria-current="page"{% endif %}>Licence</a>
       </nav>
       <a class="eg-button eg-button-small" href="/ezgraph/tutorial/"{% if page.url == '/ezgraph/tutorial/' %} aria-current="page"{% endif %}>Get started <span aria-hidden="true">↗</span></a>
     </div>
   </header>
-  {% include "partials/ezgraph/landing/ticker.njk" %}
+  {% if page.url != "/" %}{% include "partials/ezgraph/landing/ticker.njk" %}{% endif %}
   <main id="main">{% if ezgraphLegal %}<div class="eg-container eg-legal">{% endif %}{{ content | safe }}{% if ezgraphLegal %}</div>{% endif %}</main>
   <footer class="eg-footer">
     <div class="eg-container eg-footer-top">
-      <div><a class="eg-brand" href="/"><img src="/assets/ezgraph/img/logo.svg" alt="EZGraph" width="151" height="36"></a><p>A consistent application layer.<br>A real LangGraph underneath.</p><span class="eg-byline">Built by PicoFlow</span></div>
+      <div><a class="eg-brand" href="/"><img src="/assets/ezgraph/img/logo.svg" alt="EZGraph" width="151" height="36"></a><p>The application layer for your LangGraph workflows.</p><span class="eg-byline">Built by PicoFlow</span></div>
       <div><h2>Build</h2><a href="/ezgraph/tutorial/">First workflow</a><a href="/ezgraph/workflows/">Workflow examples</a><a href="/ezgraph/docs/developer-guide/">Developer guide</a><a href="https://www.npmjs.com/package/@picoflow/ezgraph">npm package ↗</a></div>
       <div><h2>Explore</h2><a href="/ezgraph/why/">Why EZGraph</a><a href="/ezgraph/compare/langgraph/">Compare the layers</a><a href="/ezgraph/quote-graph/">QuoteGraph walkthrough</a></div>
       <div>

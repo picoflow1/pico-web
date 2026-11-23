@@ -1,25 +1,36 @@
 <section class="eg-hero">
   <div class="eg-container eg-hero-grid">
     <div>
-      <span class="eg-eyebrow">TypeScript · Built on LangGraph</span>
-      <h1>Build LangGraph workflows your team can <em>understand, debug, and maintain.</em></h1>
-      <p class="eg-lede">EZGraph is the application layer for guided agentic workflows. One reusable node contract brings prompts, scoped tools, state, history, model configuration, and recovery together.</p>
-      <p class="eg-lede">Build guided conversations, extraction workflows, and reviewed tasks—with an inspectable session document.</p>
+      <span class="eg-eyebrow">EZGraph for TypeScript teams</span>
+      <h1>The missing application layer for <em>LangGraph</em></h1>
+      <p class="eg-hero-claim">Your AI moat is your domain harness.</p>
+      <p class="eg-lede">Build it around your data, business rules, and approvals. EZGraph gives every stage a shared contract for what it can see and do, how your code validates the result, and what the session saves for review.</p>
       <div class="eg-actions">
-        <a class="eg-button" href="/ezgraph/tutorial/">Run your first workflow <span aria-hidden="true">↗</span></a>
-        <a class="eg-button eg-button-secondary" href="#node-contract">See the node contract</a>
+        <a class="eg-button" href="#workflows">See a workflow <span aria-hidden="true">↓</span></a>
+        <a class="eg-button eg-button-secondary" href="/ezgraph/tutorial/">Run the starter <span aria-hidden="true">↗</span></a>
       </div>
-      <p class="eg-note">No EZGraph account or key. No runtime fee.<br><a href="/ezgraph/license/">Commercial runtime license</a> · Bring your own model provider, including <a href="/ezgraph/docs/developer-guide/models-and-error-handling/#amazon-bedrock">Amazon Bedrock</a>.</p>
+      <p class="eg-note">Runs in your infrastructure. <a href="/ezgraph/license/">Free for production use</a> under the commercial runtime license.</p>
     </div>
-    <div class="eg-graph" role="img" aria-label="Illustrative guided workflow: CollectNode validates input, ReviewNode evaluates it, and FinishNode publishes an accepted result. Each stage has its own tools, and the application keeps a session document.">
-      <div class="eg-graph-top"><span>guided-workflow.ts</span><span>One node contract</span></div>
-      <div class="eg-graph-node"><div class="eg-graph-node-heading">CollectNode <span>LlmNode</span></div><p>Recognize intent. Validate the facts.</p><code>tools: capture_details</code></div>
-      <div class="eg-graph-edge"><span aria-hidden="true">↓</span>go(ReviewNode)</div>
-      <div class="eg-graph-node"><div class="eg-graph-node-heading">ReviewNode <span>LlmNode</span></div><p>Check the result against your criteria.</p><code>tools: review_result</code></div>
-      <div class="eg-graph-edge"><span aria-hidden="true">↓</span>go(FinishNode)</div>
-      <div class="eg-graph-node"><div class="eg-graph-node-heading">FinishNode <span>LlmNode</span></div><p>Publish the accepted result.</p><code>tools: confirm_result</code></div>
-      <div class="eg-graph-record"><span>session.document</span><span>state · history · diagnostics</span></div>
-    </div>
+    <figure class="eg-graph">
+      <figcaption class="eg-graph-top"><strong>Invoice review</strong><span>Illustrative workflow</span></figcaption>
+      <div class="eg-graph-node">
+        <div class="eg-graph-node-heading"><strong>Read the invoice</strong><span>Model</span></div>
+        <p>Extract the supplier, purchase order, and quantity.</p>
+      </div>
+      <div class="eg-graph-edge" aria-hidden="true">↓</div>
+      <div class="eg-graph-node">
+        <div class="eg-graph-node-heading"><strong>Apply company policy</strong><span>Code</span></div>
+        <p>The order lists 100 units. The invoice lists 108. The difference exceeds the allowed tolerance.</p>
+      </div>
+      <div class="eg-graph-edge" aria-hidden="true">↓</div>
+      <div class="eg-graph-node">
+        <div class="eg-graph-node-heading"><strong>Send the exception to finance</strong><span>Review</span></div>
+        <p>Finance receives the quantities and the rule that flagged the discrepancy.</p>
+      </div>
+      <div class="eg-graph-record">
+        <strong>Saved session</strong>
+        <span>Supplier and order matched · Finance review pending</span>
+      </div>
+    </figure>
   </div>
 </section>
-<div class="eg-strip"><div class="eg-container eg-strip-inner"><span>TypeScript &amp; Node.js</span><span>Compiles to LangGraph</span><span>Run in your infrastructure</span><span>Start without model credentials</span></div></div>

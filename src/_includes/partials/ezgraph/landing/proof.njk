@@ -1,6 +1,16 @@
 <section class="eg-section eg-section-tint" id="evidence">
   <div class="eg-container eg-split">
-    <div><span class="eg-eyebrow">A concrete application comparison</span><h2>See where the application code goes.</h2><p class="eg-lede">QuoteGraph implements a guided quote in EZGraph. QuoteLanggraph implements the same product journey directly on LangGraph.</p><p>In this example, reusable tool handling, stage transitions, and session plumbing move into the EZGraph runtime. The comparison shows the code that each application maintains.</p><a class="eg-link" href="/ezgraph/compare/langgraph/quotegraph-case-study/">Inspect the counts, source, and limitations <span aria-hidden="true">→</span></a><div class="eg-stats"><div><strong>5</strong><span>quote stages</span></div><div><strong>3</strong><span>business history spaces</span></div><div><strong>287</strong><span>backend lines in each</span></div></div></div>
-    <div class="eg-evidence"><div class="eg-evidence-heading">Normalized graph-application lines</div><div class="eg-meter"><div class="eg-meter-label"><span>EZGraph application</span><b>{{ ezgraphEvidence.ezgraphLines }}</b></div><div class="eg-meter-track"><div class="eg-meter-fill" style="width:{{ ezgraphEvidence.barWidth }}%"></div></div></div><div class="eg-meter"><div class="eg-meter-label"><span>Direct LangGraph application</span><b>{{ ezgraphEvidence.langgraphLines }}</b></div><div class="eg-meter-track"><div class="eg-meter-fill eg-meter-fill-muted"></div></div></div><p class="eg-note">Measured October 9, 2026. Excludes shared backend code, controllers, tests, and runtime libraries. One implementation comparison; code size does not establish development speed, reliability, or complete behavioral parity.</p></div>
+    <div>
+      <span class="eg-eyebrow">QuoteGraph case study</span>
+      <h2>{{ ezgraphEvidence.reduction }}% fewer lines of application code in QuoteGraph.</h2>
+      <p class="eg-lede">Two implementations cover the same five-stage insurance quote journey. EZGraph's shared runtime handles tool calls, stage transitions, and session plumbing that the direct LangGraph application maintains itself.</p>
+      <a class="eg-link" href="/ezgraph/compare/langgraph/quotegraph-case-study/">Inspect the counts, source, and limitations <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="eg-evidence">
+      <div class="eg-evidence-heading">Normalized graph-application lines</div>
+      <div class="eg-meter"><div class="eg-meter-label"><span>EZGraph application</span><b>{{ ezgraphEvidence.ezgraphLines }}</b></div><div class="eg-meter-track"><div class="eg-meter-fill" style="width:{{ ezgraphEvidence.barWidth }}%"></div></div></div>
+      <div class="eg-meter"><div class="eg-meter-label"><span>Direct LangGraph application</span><b>{{ ezgraphEvidence.langgraphLines }}</b></div><div class="eg-meter-track"><div class="eg-meter-fill eg-meter-fill-muted"></div></div></div>
+      <p class="eg-note">One implementation comparison, measured October 9, 2026. Backend helpers were counted separately at 287 lines each. The direct version handles one tool call per model response. EZGraph handles batches.</p>
+    </div>
   </div>
 </section>
