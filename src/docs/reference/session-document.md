@@ -46,9 +46,9 @@ developer guide.
 | `id` | non-empty string | The session ID. A UUID v4 at creation |
 | `revision` | non-negative integer | The compare-and-swap token. Incremented by the store on every successful write |
 | `version` | number | The document schema version. Currently `K.sessionDocVersion`, `1.5` |
-| `runStatus` | `running`, `completed`, `aborted` | Lifecycle state |
+| `runStatus` | `running`, `completed`, `aborted`, `approval_pending`, `expired` | Lifecycle state |
 | `createdOn` | Date | Creation timestamp |
-| `saveOn` | Date | Last successful write; the baseline for any Flow-owned idle policy |
+| `saveOn` | Date | Timestamp used by the Flow’s idle policy. Approval metadata updates can preserve it |
 | `flow` | object | The one flow envelope. Never an array |
 | `tokens` | object | Provider-neutral token accounting |
 | `log`, `error`, `warn`, `debug`, `verbose` | object arrays | Structured session log entries |
@@ -59,6 +59,16 @@ developer guide.
 
 The session tree includes the diagnostic arrays and uses `flow.currentStep` as
 the durable cursor. There is no separate `flow.start` field.
+
+### Approval and batch fields
+
+| Field | Contents |
+| --- | --- |
+| `approvals?` | Versioned active tickets and terminal receipts keyed by approval ID |
+| `parallelBatch?` | Active root batch, including the fixed fork reference, worker result references, and continuation |
+| `lastParallelBatch?` | ID and response of the last completed durable batch |
+
+The `SessionStore` retains the live session and its approval state. A configured `CheckpointStore` holds the execution snapshots and branch writes associated with the batch. A request can close an overdue top-level approval as `expired` while keeping its recorded decision in a receipt. A durable parallel batch tracks expiry per worker.
 
 ### Restore policy
 

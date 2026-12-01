@@ -263,6 +263,14 @@ a group handler with `@Tools([...])`. A matching group handler is authoritative 
 the individual handlers completely, including for a single call, and must itself return a
 valid route.
 
+## Checkpoints and approval boundaries
+
+The live session document holds the current execution state. Opt-in checkpoints keep earlier execution snapshots in a `CheckpointStore` for inspection, resumption, or a fork into a separate session.
+
+An active Step can request approval, return a waiting response, and continue on a later callback matched to its ticket. A persistent `SessionStore` keeps a top-level ticket across restarts. A durable root `runSteps()` batch also needs checkpointing to preserve the original fork, completed sibling results, and the waiting worker’s state.
+
+See [the Step lifecycle](/docs/concepts/step-lifecycle/#scenario-5-approval-and-continuation) for hook timing and [the checkpoint and approval tutorials](/docs/tutorials/#checkpoints-and-approvals) for examples.
+
 ## Where to go next
 
 <div class="cards">

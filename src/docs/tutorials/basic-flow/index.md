@@ -85,10 +85,10 @@ only the default cursor; `initialStep()` overrides it here.
 [Start here — an eight-turn deterministic replay](/docs/tutorials/basic-flow/live-replay/)
 shows the full profile journey before the individual framework lessons unpack it.
 
-## The eighteen lessons
+## The nineteen lessons
 
 Read them in order. Lessons 1 to 8 are the fundamentals; 9 to 14 are composition;
-15 to 18 are operations.
+15 to 19 cover operations.
 
 1. [Bootstrapping PicoFlow in NestJS](/docs/tutorials/basic-flow/bootstrapping/) — the
    `FlowEngine` provider, model adapters, and the `/ai/run` controller.
@@ -127,6 +127,8 @@ Read them in order. Lessons 1 to 8 are the fundamentals; 9 to 14 are composition
     conditional entry, restore policy, and `concurrentSteps()`.
 18. [Testing a flow end to end](/docs/tutorials/basic-flow/testing/) — scenario-driven
     assertions on message content and persisted state.
+19. [Inspect and resume a checkpoint](/docs/tutorials/basic-flow/checkpoints/) —
+    enable history, inspect a saved turn, and fork to an isolated session.
 
 ## Next
 

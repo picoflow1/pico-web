@@ -1,13 +1,11 @@
 ---
 title: Interrupts, replay, and operations
 eyebrow: Compare
-lede: PicoFlow retains a rich latest session document; LangGraph checkpointers retain a checkpoint history when configured.
+lede: PicoFlow and LangGraph both offer checkpoint history and resume APIs. Their saved boundaries and approval contracts differ.
 source: picoflow/src/picoflow/types/flow-types.ts, picoflow/src/picoflow/services/flow-engine.ts, pico-demo/src/myflow/hotel-langgraph/hotel-langgraph.ts
 ---
 
-The earlier reference document has a valuable operational insight: a saved conversation is a
-debugging artifact. Its details need one correction—PicoFlow stores the latest durable session,
-whereas LangGraph checkpoint history exists only when the graph has a configured checkpointer.
+Treat the saved execution as a debugging artifact. Current PicoFlow supports opt-in checkpoint history and approval tickets. The HotelFlow benchmark on this site describes the particular implementations used for that comparison.
 
 ## Human pauses
 
@@ -15,20 +13,14 @@ PicoFlow's normal interaction boundary is already a durable turn: run the active
 session, return a response, and resume when the next HTTP request arrives. That works well for
 ordinary information collection and multi-turn conversations.
 
-LangGraph has a distinct interrupt/resume mechanism. With a checkpointer, an interrupt can
-pause graph execution at a node and resume the same thread later. This is the stronger native
-model for approvals or review gates that must suspend work in the middle of an execution.
-
-The hotel use case does not need a mid-node pause, so neither implementation demonstrates one.
-Its user turns are ordinary request/response boundaries. Do not infer from this example that a
-PicoFlow wait and a LangGraph interrupt have identical semantics:
+LangGraph uses `interrupt()` with a checkpointer to pause at a node and later resume the same thread. PicoFlow binds a reviewer’s decision to a ticket in the live session. The hotel benchmark exercises ordinary request and response turns. The table describes the current framework APIs.
 
 | Situation | PicoFlow pattern | LangGraph pattern |
 | --- | --- | --- |
 | Ask the user for another field | Return the current turn and retain the active step | End the current invocation and retain thread state |
-| Wait for approval before an effect | Model an approval step and save the session | Call `interrupt()` inside a node and resume with `Command` |
-| Inspect pending work | Application fields and current step | Checkpoint snapshot `next` and `tasks` |
-| Resume in the middle of durable graph work | Build application-specific state and re-entry | Native interrupt plus checkpointer |
+| Wait for approval before an effect | Request a ticket and apply the matched decision through `onApprovalResolved()` | Call `interrupt()` inside a node and resume with `Command` |
+| Inspect pending work | Session approval metadata and checkpoint history when enabled | Checkpoint snapshot `next` and `tasks` |
+| Resume a waiting parallel worker | Resume the targeted worker in a durable root `runSteps()` batch | Native interrupt plus checkpointer |
 
 LangGraph interrupts require persistence: the graph must save where execution paused. Current
 documentation also warns that `interrupt()` works by propagating a special graph interrupt, so
@@ -37,19 +29,9 @@ application `try/catch` code must not swallow it. See the current
 
 ## Replay and time travel
 
-PicoFlow records `flow.sequence`, memory, step state, logs, and errors in its session document.
-An operator can copy that document into a safe environment, adjust durable state or history, and
-run it again. That is a useful application-level replay workflow, but it is not automatic
-checkpoint history.
+PicoFlow’s live session document retains `flow.sequence`, memory, Step state, logs, and errors. With checkpointing enabled, earlier execution snapshots are also available through `getCheckpointHistory()`. Use `forkFromCheckpoint()` to start an isolated run from a saved point. See [Inspect and resume a checkpoint](/docs/tutorials/basic-flow/checkpoints/).
 
-With a LangGraph checkpointer, `getState`, `getStateHistory`, and `updateState` operate on
-thread checkpoints. A prior checkpoint can be replayed or forked. The direct hotel comparison
-does not get these facilities because it compiles without a checkpointer.
-
-PicoFlow's `flow.sequence` is useful but much smaller than checkpoint history. It records which
-step was entered and the nesting level; it does not preserve every earlier state or message
-snapshot. Replaying from an older point requires an externally retained session copy or a
-manually edited current document.
+With a LangGraph checkpointer, `getState`, `getStateHistory`, and `updateState` operate on thread checkpoints. A prior checkpoint can be replayed or forked. The direct hotel comparison compiles its graph without a checkpointer.
 
 LangGraph checkpoints capture state at super-step boundaries. Replaying from a checkpoint skips
 work before it and re-executes later nodes, including model and external calls. That makes

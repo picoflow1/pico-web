@@ -298,3 +298,7 @@ is not a `RunResponseType`; it has no `completed` or `contentType`.
 Related: [The session document](/docs/concepts/session-document/),
 [Concurrency and session conflicts](/docs/guides/concurrency/), and
 [Session stores](/docs/reference/session-stores/).
+
+## Checkpoint history and approval
+
+Choose a persistent `SessionStore` to keep top-level approval tickets across restarts. Enable checkpointing and use a persistent `CheckpointStore` to inspect earlier execution or resume a worker inside a durable parallel batch. See the [checkpoint and approval tutorials](/docs/tutorials/#checkpoints-and-approvals).

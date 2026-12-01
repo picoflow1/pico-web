@@ -41,12 +41,7 @@ named memories, transition sequence, effective model details, tokens, run status
 structured diagnostics travel together. That makes a common operational vocabulary available
 before a second or third conversational application is built.
 
-It is not automatic checkpoint time travel. For a safe production reproduction, copy and redact
-the record into isolated storage under a new session ID; choose the resume step; deliberately
-restore or trim the relevant state and history; sandbox tools and credentials; then compare the
-new result with the original evidence. See [State, memory, and persistence](/docs/resources/state-memory-and-persistence/)
-and [Interrupts, replay, and operations](/docs/resources/interrupts-replay-and-operations/) for
-the exact trade-offs.
+With checkpointing enabled, PicoFlow also stores earlier execution snapshots. Use an isolated fork, redact sensitive data, and use test credentials and tools when reproducing an issue. See [the checkpoint tutorial](/docs/tutorials/basic-flow/checkpoints/) and [Interrupts, replay, and operations](/docs/resources/interrupts-replay-and-operations/).
 
 ## Choosing the primary model
 

@@ -88,6 +88,10 @@ export default {
 					items: [{ title: "Choose a track", url: "/docs/tutorials/" }],
 				},
 				{
+					label: "Runtime patterns",
+					items: [{ title: "Approval inside parallel Steps", url: "/docs/tutorials/runtime/parallel-approvals/" }],
+				},
+				{
 					label: "BasicFlow \u2014 the complete tour",
 					items: [
 						{ title: "Track overview", url: "/docs/tutorials/basic-flow/" },
@@ -163,6 +167,10 @@ export default {
 						{
 							title: "18. Testing a flow end to end",
 							url: "/docs/tutorials/basic-flow/testing/",
+						},
+						{
+							title: "19. Inspect and resume a checkpoint",
+							url: "/docs/tutorials/basic-flow/checkpoints/",
 						},
 					],
 				},
@@ -299,6 +307,10 @@ export default {
 						{
 							title: "8. Testing a support case",
 							url: "/docs/tutorials/support-flow/testing/",
+						},
+						{
+							title: "9. External supervisor approval",
+							url: "/docs/tutorials/support-flow/external-approval/",
 						},
 					],
 				},

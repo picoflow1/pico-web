@@ -26,6 +26,9 @@ export type FlowEngineOptions = Readonly<{
   decisionProviders?: readonly DecisionProviderAdapter[];
   /** Override the configured session backend, primarily for tests and DI. */
   sessionStore?: SessionStore;
+  checkpointStore?: CheckpointStore;
+  checkpointing?: CheckpointingOptions;
+  approvalOptions?: ApprovalOptions;
 }>;
 
 export type FlowEngineCreateOptions = FlowEngineOptions & Readonly<{
@@ -128,13 +131,25 @@ public getFlowNames(): string[];
 ## run()
 
 ```ts
-public async run(input: FlowRunInput): Promise<RunResponseType>;
+public async run(input: FlowRunInput | FlowApprovalInput): Promise<RunResponseType>;
 
 export type FlowRunInput = Readonly<{
   flowName: string;
   userMessage: string;
   sessionId?: string;
+  checkpointId?: string;
+  durability?: CheckpointDurability;
   config?: object;
+  signal?: AbortSignal;
+  approval?: never;
+}>;
+
+export type FlowApprovalInput = Readonly<{
+  flowName: string;
+  sessionId: string;
+  approval: ApprovalInput;
+  userMessage?: never;
+  checkpointId?: never;
 }>;
 ```
 
@@ -147,12 +162,12 @@ per-session lock and then, inside it:
 
 ```text
 FlowCreator.create(...)   -> new instance, context, init(), collectSteps(), bootstrap()
-isBatch()                 -> an extra saveSession() checkpoint
+isBatch()                 -> an extra saveSession() call
 flow.run(userMessage)
 saveSession()
 ```
 
-Both methods resolve rather than reject. Every error is converted into a failure envelope:
+Ordinary turn errors are reported in a failure envelope:
 
 ```ts
 { success: false, message, completed: true, session, contentType: HttpContentType.Plain }
@@ -161,10 +176,27 @@ Both methods resolve rather than reject. Every error is converted into a failure
 | Error class | Session document |
 | --- | --- |
 | `SessionConflictError`, `SessionFlowMismatchError`, `SessionFlowInvariantError` | Left untouched — the winning document must not be overwritten |
-| Anything else | `runStatus` set to `aborted`, the message appended to `error[]`, and the document saved |
+| Unhandled ordinary turn error | `runStatus` set to `aborted`, the message appended to `error[]`, and the document saved |
 
 If persisting the aborted document also fails, that secondary failure is appended to the
 returned message rather than thrown.
+
+### Submit an approval
+
+Call `engine.run({ flowName, sessionId, approval: { approvalId, decision } })` with the identifiers from the ticket. The engine validates the existing session and ticket, then records the first valid decision. The decision supports `approved`, `rejected`, or `cancelled`. A matching retry can retrieve a saved receipt. A different decision returns `APPROVAL_CONFLICT`.
+
+A waiting response includes `status: "approval_pending"`. A chat request that closes an overdue top-level ticket reports `status: "expired"`. Approval errors include an `errorCode`, and a late callback returns `APPROVAL_EXPIRED`. For a worker ticket, expiration can close that branch and leave the remaining batch active. The demo’s [HTTP adapter](/docs/reference/http-api/#post-aiapproval) exposes this input as `POST /ai/approval`.
+
+## Checkpoint operations
+
+| Method | What it does |
+| --- | --- |
+| `getCheckpoint(sessionId, checkpointId?)` | Returns one `CheckpointTuple` or `null`. Omit the ID to request the latest checkpoint |
+| `getCheckpointHistory(sessionId, options?)` | Streams tuples through an async generator. Use `limit`, `beforeCheckpointId`, or `filter` to narrow the history |
+| `forkFromCheckpoint(sessionId, checkpointId, options?)` | Forks from a saved point and returns the session ID and checkpoint. Pass `{ newSession: true }` for an isolated session |
+| `updateSessionState(sessionId, patch, options?)` | Updates the live cursor, context, or Step state and records an update checkpoint. Use `checkpointId` to choose a base snapshot |
+
+Pass a `checkpointId` with ordinary run input to resume from a saved point. Active approval state protects the live session against edits, deletion, and historical execution. Read-only history inspection is available. See [Inspect and resume a checkpoint](/docs/tutorials/basic-flow/checkpoints/).
 
 ## Session locking
 

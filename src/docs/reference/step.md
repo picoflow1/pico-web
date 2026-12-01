@@ -40,6 +40,10 @@ export abstract class Step {
 | `onLlmError()` | `null` — delegate to the Flow | Exhausted or declined model work needs a final response, route, or one temporary alternate model |
 | `structOutputSchema()` | `null` | The provider should use constrained structured output |
 | `isLogic()` | `false` | Never directly — extend `LogicStep` instead |
+| `approvalSchemas()` | `{}` | The saved approval request or reviewer’s decision needs Step-specific validation |
+| `onApprovalRequested()` | `{ status: "pending" }` | Dispatch the saved ticket or return an immediate decision |
+| `onApprovalResolved()` | Throws when missing | Apply a recorded decision for a Step that requests approval |
+| `onParallelBatchResolved()` | Throws when missing | Continue a parent that returns a durable root batch |
 | `isEnd()` | `flow.getSessionDoc().runStatus === 'completed'` | A specialised terminal step reports completion differently |
 
 `checkResponse()` has inverted semantics on purpose: `false` accepts, `true` asks the retry
@@ -187,22 +191,37 @@ deliberately replacing the whole model loop.
 
 ### LastResponseType
 
-`onResponse()` may return a string, a `Step` class, a registered step name, or a transition
-object:
+The exported response type includes ordinary Step transitions and control responses.
 
 ```ts
 type LastResponseType =
-  | {
-      step: StepTarget;
-      message?: MessageTypes;
-      prompt?: string;
-      state?: JsonObject;
-      contentType?: HttpContentType;
-    }
-  | StepTarget;          // a Step class or a registered step name
+  | StepResponseType
+  | StepTarget
+  | FinishResponse
+  | DirectResult
+  | ApprovalRequest
+  | DurableParallelBatchRequest;
 ```
 
-Returning a target activates it and continues execution in the same HTTP turn.
+An ordinary Step target routes execution in the same turn. Approval and durable batch responses transfer control to the engine. `DirectResult` supplies a value from a parallel worker to its caller.
+
+## Approval hooks
+
+```ts
+protected requestApproval(info: ApprovalRequestInfo): ApprovalRequest;
+protected approvalSchemas(): ApprovalSchemas;
+protected onApprovalRequested(ticket: ApprovalTicket, signal: AbortSignal): Promise<ApprovalDispatchResult>;
+protected onApprovalResolved(result: ApprovalResolution): Promise<ApprovalResolutionResponse>;
+protected onParallelBatchResolved(
+  key: string, result: DurableParallelBatchResult, data: JsonObject,
+): Promise<ApprovalResolutionResponse>;
+```
+
+Return `requestApproval({ request, expiresAt, waitingMessage? })` as the handler’s result. `request` is a JSON object and `expiresAt` is an absolute ISO 8601 timestamp with a timezone. `approvalSchemas()` can supply `request` and `decision` schemas. The engine dispatches the persisted ticket with a bounded `AbortSignal`. Return `{ status: "pending" }` for external review or an immediate `approved` or `rejected` decision.
+
+`onApprovalResolved()` receives the saved request, ticket ID, target, and recorded outcome. A top-level Step can return text, `finish()`, or a route. `directTo(Step, message)` sends the callback reply and makes the destination active for the next ordinary chat turn. A parallel worker can return `directResult(...)` to supply JSON to the parent.
+
+For durable parallel work, return the `runSteps(requests, options)` overload with `batchKey` and `continuation: { key, data? }`. It returns a `DurableParallelBatchRequest` to the runner. The parent receives the committed join in `onParallelBatchResolved()` and can use `result.batchId` as an idempotency key for external work. See [Step lifecycle](/docs/concepts/step-lifecycle/#scenario-5-approval-and-continuation) and [approval inside parallel Steps](/docs/tutorials/runtime/parallel-approvals/).
 
 ## State and context helpers
 

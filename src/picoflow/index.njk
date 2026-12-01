@@ -72,6 +72,8 @@ description: PicoFlow is a platform for building customer-facing AI conversation
     <p class="eyebrow">The runtime underneath</p>
     <h2 class="section-heading" id="pillars-title">A chat window is easy. A production application is not.</h2>
     <p class="section-lede">Production conversation needs durable state, validation, business rules, real system calls, concurrency safety, and testing. PicoFlow ships that machinery so your team writes the business process, not the plumbing.</p>
+    <p class="section-lede">Enable checkpoints to inspect or resume saved execution. Pause a refund for human approval and continue when the review system sends a decision. In a durable parallel batch, completed workers keep their results while another waits.</p>
+    <div class="hero__actions"><a class="button button--ink" href="/docs/tutorials/#checkpoints-and-approvals">Learn checkpoints and approvals</a></div>
     <div class="pillers">
       {% for pillar in marketing.pillars %}
       <article class="pillar"><p class="pillar__number">{{ pillar.number }}</p><h3>{{ pillar.title }}</h3><p>{{ pillar.body }}</p></article>

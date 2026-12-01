@@ -5,7 +5,7 @@ lede: "One JSON document holds everything a conversation needs to resume: identi
 source: pf/src/picoflow/types/flow-types.ts
 ---
 
-A PicoFlow session is a single document. Not a set of rows, not a checkpoint stream — one
+PicoFlow stores the live state for each session in one
 JSON object, loaded whole at the start of a turn and written whole at the end. That choice
 is what makes the persistence model easy to reason about, and it is also why concurrent
 writes need an explicit guard.
@@ -43,7 +43,7 @@ Session document
 | `version` | number | The framework's session-document schema version, stamped on every normal save. |
 | `createdOn` | Date | Set once. |
 | `saveOn` | Date | Updated on every save; the baseline for any Flow-owned idle policy. |
-| `runStatus` | enum | `running`, `completed`, or `aborted`. |
+| `runStatus` | enum | `running`, `completed`, `aborted`, `approval_pending`, or `expired`. |
 | `tokens` | object | Cumulative token counters for the whole session. |
 | `log`, `error`, `warn`, `debug`, `verbose` | arrays | Structured entries written by `SessionLogger`. |
 
@@ -53,8 +53,11 @@ Session document
 `sessionCompleted()` call on a step. An unhandled flow error sets `aborted` and attempts to
 persist the error before returning `success: false`.
 
-Neither terminal status resumes. A request that presents a completed or aborted session ID
-gets a brand-new session document with a new ID, rather than an error.
+`approval_pending` marks an approval or a durable batch in progress. For top-level approval, a chat request or matching callback can close an overdue ticket and set `expired`. A later ordinary chat request with a `completed`, `aborted`, or `expired` session ID starts a new session.
+
+### Approval state and checkpoints
+
+The optional `approvals` record holds active tickets and decision receipts. A durable parallel approval also uses `parallelBatch` to identify its fork and the selected worker writes. The live document is the source for matching callbacks. The separate `CheckpointStore` holds execution history and durable batch snapshots when checkpointing is enabled. See [the session document reference](/docs/reference/session-document/#approval-and-batch-fields).
 
 ### Token accounting
 

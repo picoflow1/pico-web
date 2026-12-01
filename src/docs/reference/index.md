@@ -27,6 +27,7 @@ Nothing on the instance survives except what is written into the session documen
 | --- | --- | --- |
 | `configModel()` | Abstract — you must implement it | Always |
 | `configLlmCallPolicy()` | `{}` — no deadline | Model invocation attempts need a Flow-wide wall-clock budget |
+| `configCheckpointing()` | `{}` — inherits the engine policy | This Flow needs a checkpoint policy or durable parallel approval |
 | `configDecision()` | `{}` — use DecisionStep defaults | Registered DecisionSteps need Flow-wide provider, model, timeout, or retry policy |
 | `onDecisionError()` | `null` — propagate | A DecisionStep delegates terminal decision recovery to application-wide policy |
 | `onLlmBlocked()` | `null` — propagate | A Step delegates a provider refusal or safety block |
@@ -37,9 +38,10 @@ Nothing on the instance survives except what is written into the session documen
 | `initialStep()` | `null` — the first step from `defineSteps()` starts the session | The initial cursor depends on runtime context |
 | `defineTool()` | `[]` | Several steps share one tool definition |
 | `onRestoreSessionDoc()` | Accepts only the current document version | The stored document needs migration, an idle-time reset, or another stricter policy |
+| `onRestoreApprovalSessionDoc()` | Accepts only the current document version | Saved approval state needs migration before a decision can be applied |
 | `spawnSteps()` | Returns `''` | `config._concurrent` should coordinate worker sessions |
 | `run()` | Dispatches to `spawnSteps()` or the current step, then builds the response envelope | The whole dispatch contract intentionally differs |
-| `isBatch()` | `false` | An extra pre-run session checkpoint is required |
+| `isBatch()` | `false` | An extra pre-run session save is required |
 
 ### configModel()
 
@@ -65,6 +67,16 @@ protected configModel() {
 Every step without its own `useModel(...)` override inherits this selection, including
 `retryAttempts`. See
 [Model catalog](/docs/reference/model-catalog/) for the typing rules.
+
+### configCheckpointing()
+
+```ts
+protected configCheckpointing(): FlowCheckpointingOptions;
+```
+
+Set `enabled: true` to enable execution history for this Flow or `enabled: false` to opt out. `durability` accepts `sync`, `async`, or `exit`. `maxCheckpointsPerSession` limits ordinary history, and `saveSessionOnRootJoin` controls the live session save after a root parallel state publication. An explicit engine-level disable takes precedence.
+
+Top-level approval persists through the `SessionStore`. Approval in a durable root `runSteps()` batch uses checkpointing as well. Pick persistent stores to retain both across restarts. See [BasicFlow checkpoints](/docs/tutorials/basic-flow/checkpoints/).
 
 ### configLlmCallPolicy()
 
@@ -189,6 +201,14 @@ When the hook returns a document, `bootstrap()` saves it immediately through the
 compare-and-swap path before reading step state. The hook runs only for a document that
 already exists, is not `completed` or `aborted`, belongs to this flow, and satisfies the
 one-flow invariant. See [Session document migration](/docs/guides/migration/).
+
+### onRestoreApprovalSessionDoc()
+
+```ts
+protected onRestoreApprovalSessionDoc(doc: SessionType): Promise<SessionType | null>;
+```
+
+The approval restore path calls this hook for compatibility or migration. Return the migrated document or `null` to reject an incompatible restore. Ticket deadlines govern this path independently of the ordinary chat idle policy in `onRestoreSessionDoc()`.
 
 ### spawnSteps()
 

@@ -1,7 +1,7 @@
 ---
 title: HTTP API
 eyebrow: Reference
-lede: "The demo controller's three routes, the exact request and response shapes, the session header round-trip, how a non-plain content type replaces the response body, and how errors are reported."
+lede: "Demo routes for chat, sessions, checkpoint history, and approval decisions."
 source: pico-demo/src/controllers/ai-controller.ts
 ---
 
@@ -54,10 +54,12 @@ The header name is `K.ChatSessionID`, the literal string `CHAT_SESSION_ID`.
 | Field | Meaning |
 | --- | --- |
 | `success` | The turn ran without an unhandled error |
-| `completed` | The current step's `isEnd()`. Stop sending the session ID once this is `true` |
+| `completed` | The flow has reached a terminal response. Start a new conversation once this is `true` |
 | `message` | The text to show the user |
 | `session` | The session ID, also returned in the `CHAT_SESSION_ID` response header |
-| `contentType` | The current step's `HttpContentType` |
+| `contentType` | The current step’s `HttpContentType` |
+| `status` | Optional `approval_pending` or `expired` status |
+| `errorCode` | Optional machine-readable failure code |
 
 The controller sets the `CHAT_SESSION_ID` response header whenever `result.session` is
 non-empty, including on failures that already have a session.
@@ -133,6 +135,14 @@ success, because `deleteSession()` skips an empty ID entirely.
 
 Deletion is not completion. `TerminateSessionStep` finishes a workflow while keeping its
 document for diagnostics; this route destroys the record.
+
+## Checkpoint endpoints
+
+The demo uses `CHAT_SESSION_ID` for checkpoint requests. With checkpointing enabled for the flow, `GET /ai/checkpoints` lists history and `GET /ai/checkpoints/:checkpointId` inspects one snapshot. `POST /ai/checkpoints/:checkpointId/fork` with `{"newSession":true}` creates a separate session at the selected point. See [the BasicFlow checkpoint tutorial](/docs/tutorials/basic-flow/checkpoints/).
+
+## POST /ai/approval
+
+Submit the ticket’s `flowName` and `sessionId` with `approval.approvalId` and `approval.decision`. The opt-in SupportFlow example accepts an `outcome` of `approved`, `rejected`, or `cancelled`. The new chat turn remains on `POST /ai/run` and reports `approval_pending` while the session waits. See [the supervisor approval tutorial](/docs/tutorials/support-flow/external-approval/) for a full request and local setup.
 
 ## Error reporting
 

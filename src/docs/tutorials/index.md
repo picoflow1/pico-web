@@ -5,21 +5,24 @@ lede: Seven source-backed flow tracks and overviews, each grounded in a flow tha
 source: pico-demo/src/myflow
 ---
 
-Every lesson on this site is derived from a real, running flow in
-`pico-demo/src/myflow`. Nothing here is a sketch: the code quoted in a lesson is the
-code the demo NestJS application loads, and the transitions described are the ones
-the end-to-end tests assert against the persisted session document.
+The flow tracks follow the NestJS demo in `pico-demo/src/myflow`. The parallel approval lesson uses a separate fixture from the core runtime tests.
 
 There are seven flows represented here. They overlap deliberately — each
 one is a complete workflow, not a fragment — but each was written to make a different
 set of framework features unavoidable.
+
+## Checkpoints and approvals
+
+- [Inspect and resume a checkpoint](/docs/tutorials/basic-flow/checkpoints/) with BasicFlow and SQLite.
+- [Wait for a supervisor decision](/docs/tutorials/support-flow/external-approval/) with the SupportFlow refund demo and an HTTP callback.
+- [Resume a worker inside parallel Steps](/docs/tutorials/runtime/parallel-approvals/) and join its result with completed siblings.
 
 ## The seven flows
 
 <div class="cards cards--tracks">
 	<a class="card" href="/docs/tutorials/basic-flow/">
 		<span class="card__title"><span class="card__title-main">BasicFlow</span><span class="card__title-sub">the complete tour</span></span>
-		<span class="card__body">Fourteen registered steps covering tools, MCP, logic steps, structured output, nested execution, memory namespaces, and batch mode. Eighteen lessons.</span>
+		<span class="card__body">Fourteen registered steps covering tools, MCP, logic steps, structured output, nested execution, memory namespaces, and batch mode. Nineteen lessons.</span>
 	</a>
 	<a class="card" href="/docs/tutorials/hotel-flow/">
 		<span class="card__title"><span class="card__title-main">HotelFlow</span><span class="card__title-sub">multi-turn assistant</span></span>
@@ -35,7 +38,7 @@ set of framework features unavoidable.
 	</a>
 	<a class="card" href="/docs/tutorials/support-flow/">
 		<span class="card__title"><span class="card__title-main">SupportFlow</span><span class="card__title-sub">guided support case</span></span>
-		<span class="card__body">Verify an order, route returns or billing, apply policy in deterministic steps, obtain approval when required, and close the case with a durable recap.</span>
+		<span class="card__body">Verify an order, route returns or billing, apply policy in deterministic steps, obtain customer confirmation or opt in to external supervisor review, and close the case with a durable recap.</span>
 	</a>
 	<a class="card" href="/docs/tutorials/home-insurance-flow/">
 		<span class="card__title"><span class="card__title-main">HomeInsuranceQuoteFlow</span><span class="card__title-sub">regulated quote journey</span></span>

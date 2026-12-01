@@ -152,4 +152,6 @@ Both values are code constants in `SupportFlow`, alongside the restore policy
 that uses them. The hook reads the persisted document before the next model
 turn, which is the correct point to enforce a time-dependent business rule.
 
+For a decision made by a separate reviewer, see [External supervisor approval](/docs/tutorials/support-flow/external-approval/).
+
 Next: [6. Billing disputes and escalation](/docs/tutorials/support-flow/billing-escalation/).

@@ -115,7 +115,7 @@ identifiers in the recap. It also asserts the guardrails: no RMA before confirma
 no invented credit for a billing dispute, and no closing a case with no committed
 outcome.
 
-## The seven lessons
+## The nine lessons
 
 1. [A nine-turn live replay](/docs/tutorials/support-flow/live-replay/) — the
    recorded case interaction and its approval prompt.
@@ -134,6 +134,8 @@ outcome.
    — namespace isolation, triage-owned outcomes, and summary compaction.
 8. [Testing a support case](/docs/tutorials/support-flow/testing/) — deterministic
    policy tests plus the nine-turn live scenario.
+9. [External supervisor approval](/docs/tutorials/support-flow/external-approval/) —
+   park a refund for a reviewer and resume from a matching HTTP callback.
 
 ## Next
 

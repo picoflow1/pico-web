@@ -1,12 +1,12 @@
 ---
 title: Step lifecycle
 eyebrow: Concepts
-lede: "When each Step hook runs: configuration, tool registration, activation, model-call preparation, response handling, recovery, and completion."
+lede: "When each Step hook runs: configuration, tool registration, activation, model-call preparation, response handling, approvals, recovery, and completion."
 source: pico-demo/docs/step-authoring-contract.md
 ---
 
 The Step lifecycle includes configuration, tool registration, activation, execution, recovery,
-and completion. The framework calls your override hooks at different points in that sequence;
+approvals, and completion. The framework calls your override hooks at different points in that sequence;
 helpers such as `saveState()` and `runStep()` are operations your code chooses to call.
 
 Five activation hooks decide when a step gets to prepare itself. They look similar and they are not
@@ -36,6 +36,10 @@ It describes timing; the reference holds signatures and return contracts.
 | Invocation-error retry | `shouldRetryLlmError()` | When an ordinary chat-model invocation throws |
 | Terminal model recovery | `onLlmError()` | When chat-model retries are declined or exhausted without an accepted candidate |
 | Provider refusal | `onLlmBlocked()` | When the chat provider refuses or blocks the prompt or candidate |
+| Approval validation | `approvalSchemas()` | When validating the saved request or a matching decision |
+| Approval dispatch | `onApprovalRequested()` | After the engine saves the ticket and the state required to resume it |
+| Approval continuation | `onApprovalResolved()` | After an accepted decision is recorded, while the engine owns the resolution claim |
+| Durable parallel join | `onParallelBatchResolved()` | After the joined batch state is committed |
 | Deactivation | `onExit()` | When leaving a top-level Step, or in nested-execution cleanup |
 | Completion reporting | `isEnd()` | On the current Step when Flow builds the turn's response envelope |
 
@@ -74,8 +78,8 @@ A tool defined elsewhere is exposed by naming it in `useTool()`. See
 
 ## Scenario 1: new session
 
-A request arrives with no session ID, or with an ID that is missing, completed, aborted, or
-rejected by that Flow's restore policy.
+A request arrives with no session ID, or with an ID that is missing, completed, aborted,
+expired, or rejected by that Flow’s restore policy.
 
 ```text
 Flow creates step documents, currentStep = initialStep()
@@ -108,7 +112,7 @@ Override `onStart()` only when the starting step needs bootstrap behaviour that 
 
 ## Scenario 2: restored session
 
-A request arrives with a valid, running session ID for the same flow.
+An ordinary chat request arrives with a valid, running session ID for the same flow.
 
 ```text
 Flow restores persisted step documents, memory, model settings and context
@@ -230,6 +234,24 @@ Return a result to the owning step instead.
 Transition authority belongs to the owner. Parallel children receive private clones of the
 history visible at their fork, even when their canonical Steps use the same namespace. Raw
 child history is discarded rather than interleaved into the parent's transcript.
+
+## Scenario 5: approval and continuation
+
+Return `requestApproval()` from a LogicStep, a DecisionStep decision, or a tool handler. The engine saves the ticket before it calls `onApprovalRequested()`. That hook can send the ticket to a review system and return `{ status: "pending" }`, or supply an immediate approval or rejection.
+
+```text
+Handler returns requestApproval()
+  -> save the request, deadline, and approval ID
+  -> onApprovalRequested(ticket, signal)
+  -> return approval_pending while the decision is outstanding
+  -> accept a matching decision
+  -> onApprovalResolved(result)
+  -> save the result and receipt
+```
+
+A pending chat request gets the waiting response before the ordinary Step runner runs. Approval resolution restores the saved state and calls `onApprovalResolved()` directly. The original handler’s body and ordinary Step `onRestore()` are skipped on this path. A request that encounters an overdue ticket can close it without invoking the resolution hook.
+
+In a durable root `runSteps()` batch, a worker can suspend while others finish. On callback the worker resolves inside its restored branch scope. After all workers settle, the engine saves the join and calls the parent’s `onParallelBatchResolved()`. The parent can use `result.batchId` to make an external effect safe to retry. See the [Step API reference](/docs/reference/step/#approval-hooks) and [parallel approval tutorial](/docs/tutorials/runtime/parallel-approvals/).
 
 ## Model-call and response lifecycle
 

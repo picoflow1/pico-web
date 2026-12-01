@@ -32,7 +32,7 @@ FlowEngine.run({ flowName, userMessage, sessionId, config })
       │     ├── new      -> initialStep.onStart(), first save
       │     ├── existing -> read model, memory, state, context; currentStep.onRestore()
       │     └── compose the flow-wide tool registry
-      ├── isBatch() -> extra pre-run checkpoint save
+      ├── isBatch() -> extra pre-run session save
       ├── run(message)
       │     ├── config._concurrent -> spawnSteps()
       │     ├── otherwise -> currentStep.run(message), chat / logic / decision dispatch
@@ -59,7 +59,9 @@ stage-specific behaviour. These hooks belong to different points in the sequence
 | `initialStep()` | Selects the initial cursor when constructing a new Flow document; defaults to the first registered Step |
 | `onRestoreSessionDoc()` | Accepts, migrates, or rejects an existing document before hydration |
 | `defineTool()` | Adds Flow tools after all registered Steps' tool definitions are collected, following hydration |
-| `isBatch()` | Controls the engine's extra pre-run checkpoint |
+| `configCheckpointing()` | Enables or disables execution checkpoint history and configures its write policy |
+| `onRestoreApprovalSessionDoc()` | Checks or migrates saved state when resuming an approval |
+| `isBatch()` | Controls the engine’s extra pre-run session save |
 | `spawnSteps()` | Runs when `config._concurrent` selects the custom coordinator path |
 | `configParallelExecution()` | Supplies defaults when explicit nested parallel execution resolves its configuration |
 | `shouldRetryLlmError()` | Receives ordinary invocation-error retry decisions delegated by the Step |
@@ -288,6 +290,12 @@ message.
 
 A successful save updates the in-memory revision, so later checkpoints in the same run use a
 current token.
+
+## Checkpoint and approval paths
+
+An ordinary turn updates the live session document. When checkpointing is enabled, the engine also saves snapshots at execution boundaries. Checkpoint history supports inspection, resumption, and isolated forks. See [BasicFlow checkpoints](/docs/tutorials/basic-flow/checkpoints/).
+
+A matching approval callback loads the existing session and checks the ticket before applying the decision. The approval restore path uses `onRestoreApprovalSessionDoc()` for compatibility and migration. The ordinary chat idle policy does not shorten a ticket’s absolute deadline. Repeat chat during a wait returns `approval_pending` while the engine checks the addressed session’s deadline. See [Approval and continuation](/docs/concepts/step-lifecycle/#scenario-5-approval-and-continuation).
 
 ## Failure and recovery lifecycle
 
