@@ -5,9 +5,9 @@ lede: getPrompt() is called before every model invocation, including after each 
 source: pico-demo/docs/step-authoring-contract.md
 ---
 
-Every step supplies its own system prompt. There is no global prompt, no template engine, and
-no prompt registry — just a method that returns a string. The interesting parts are when it is
-called, how a transition can override it, and where prompt text stops being trustworthy.
+An `AgentStep` supplies the system prompt for its chat-model calls. `DecisionStep` uses the
+same `getPrompt()` hook to prepend guidance to each decision question. A transition can
+supply guidance with `withPrompt(...)`.
 
 ## The getPrompt() contract
 

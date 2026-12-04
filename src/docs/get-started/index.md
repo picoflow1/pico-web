@@ -5,10 +5,10 @@ lede: PicoFlow is a framework for building durable, multi-turn LLM workflows out
 source: pf/README.md
 ---
 
-PicoFlow turns a conversation into a small number of named stages. Each stage is a
-`Step` class that owns its own prompt, its own tool definitions, its own typed state,
-and its own slice of conversation memory. A `Flow` registers those steps, declares a
-default model, and binds the whole thing to exactly one persisted session document.
+PicoFlow turns a conversation into named stages. An `AgentStep` uses a chat model and
+can expose tools. A `LogicStep` runs application code, and a `DecisionStep` asks typed
+questions of a decision provider. All three share `Step` state, memory, and lifecycle
+hooks. A `Flow` registers the steps and binds them to one persisted session document.
 
 PicoFlow provides graph-level orchestration without requiring an application to be modelled as
 a graph. `Step` code can compose nested, sequential, parallel, and tool-driven work through
@@ -34,7 +34,7 @@ directly.
 ## Architecture
 
 ```text
-Flow -> registered Step -> prompt, tools, typed state, and memory
+Flow -> registered steps -> shared state and memory
                       -> go(...) / stay(...) / direct(...)
                       -> one versioned session document
 ```

@@ -33,7 +33,7 @@ export class BasicFlow extends Flow {
     } as const;
   }
 
-  // Applies to every model invocation in this Flow unless a Step overrides it.
+  // Applies to every model invocation in this Flow unless an AgentStep overrides it.
   protected configLlmCallPolicy() {
     return { timeoutMs: 60_000 } as const;
   }
@@ -76,11 +76,10 @@ edge list, no `.addTransition()`, no separate graph file.
 returns a `{ provider, name, params, retryAttempts? }` selection. `as const` is not required but it
 narrows the literal types, which makes the provider/model pair checkable.
 
-The returned model is the default for every step that does not call `.useModel(...)`.
-During `bootstrap()` the flow walks its step map and calls `step.inheritModel(...)`
-for each step with no model of its own, then validates each resolved selection against
-the registered providers. A typo in a provider name fails at bootstrap, on the first
-request, not halfway through a conversation.
+The returned model is the default for agents without a `.useModel(...)` override.
+During `bootstrap()` the flow validates the default and every registered agent's resolved
+chat selection against the provider registry. Decision steps validate their own
+decision-provider configuration.
 
 ### configLlmCallPolicy()
 
@@ -143,7 +142,7 @@ The same map backs `flow.getStepState(StepClass, key)`,
 is not in `defineSteps()`, none of those work on it.
 
 Tool definitions are collected the same way. `composeTool()` iterates the step map,
-calls `defineTool()` on each step, appends `Flow.defineTool()`, and builds one
+calls `defineTool()` on each registered agent, appends `Flow.defineTool()`, and builds one
 flow-wide registry. Duplicate tool names fail at bootstrap:
 
 ```text

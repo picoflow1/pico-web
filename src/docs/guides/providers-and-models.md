@@ -20,7 +20,7 @@ PicoModelCatalog             ->  validates params for cataloged provider:name ID
 registered ModelProviderAdapter for `provider`  ->  builds the runtime model
 ```
 
-Validation happens at flow bootstrap for the flow model and for every step model, so a
+Validation happens at flow bootstrap for the flow model and for each agent model, so a
 mistyped model name fails on the first request rather than mid-conversation.
 
 ## Registering the bundled adapters
@@ -185,7 +185,7 @@ This is the division that causes the most confusion:
 | --- | --- | --- |
 | API key, base URL, endpoint, deployment, API version | The adapter's `config` | Connection identity, one per process, secret |
 | `temperature`, `topP`, `maxTokens`, `reasoning.effort`, `maxOutputTokens` | `configModel()` or `useModel()` `params` | Per-flow or per-step behaviour, persisted in the session document |
-| `retryAttempts` | The Flow or Step model selection | A runner policy persisted with the selection; an adapter can supply only the fallback |
+| `retryAttempts` | The flow or agent model selection | A runner policy persisted with the selection; an adapter can supply only the fallback |
 | `timeoutMs` | Flow or Step `configLlmCallPolicy()` | A provider-neutral, per-invocation-attempt deadline; code-owned and not persisted |
 | `runtimeMaxRetries` | Application-owned `createCustomAdapter()` | An explicit provider-runtime retry exception; built-in adapters always use zero |
 

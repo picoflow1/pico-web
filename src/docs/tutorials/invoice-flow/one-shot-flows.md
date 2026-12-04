@@ -155,7 +155,7 @@ extraction request. Keep MongoDB/Cosmos initialization in AppModule's
 and [the persistence guide](/docs/guides/persistence/#application-owned-database-initialization)
 for the full engine setup.
 
-<div class="callout callout--info"><span class="callout__title">Provider family is derived from the model name</span><p><code>Step.getLLMType()</code> classifies by prefix — names starting <code>gemini</code> or <code>gemma</code> map to <code>LLMType.GEMINI</code>, <code>gpt</code> to <code>OPENAI</code>, <code>claude</code> to <code>ANTHROPIC</code>, anything else to <code>UNSUPPORTED</code>. Lesson 4 uses that value to pick the right file-upload client, so an unusually named model will fail there even if the chat calls work fine.</p></div>
+<div class="callout callout--info"><span class="callout__title">Provider family is derived from the model name</span><p><code>AgentStep.getLLMType()</code> classifies by prefix — names starting <code>gemini</code> or <code>gemma</code> map to <code>LLMType.GEMINI</code>, <code>gpt</code> to <code>OPENAI</code>, <code>claude</code> to <code>ANTHROPIC</code>, anything else to <code>UNSUPPORTED</code>. Lesson 4 uses that value to pick the right file-upload client, so an unusually named model will fail there even if the chat calls work fine.</p></div>
 
 ## Sessions still exist
 

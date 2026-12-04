@@ -24,7 +24,7 @@ FlowEngine.run({ flowName, userMessage, sessionId, config })
       ├── bootstrap(sessionId, engine)
       │     ├── resolve and validate configModel()
       │     ├── steps without an override inherit the flow model
-      │     ├── validate ordinary Step models and Flow + Step call policies
+      │     ├── validate the flow default, agent models and policies, and decision providers
       │     ├── validate DecisionStep configuration and provider registration
       │     ├── load or create the session document
       │     ├── enforce the one-flow invariant and flow-name match
@@ -58,7 +58,7 @@ stage-specific behaviour. These hooks belong to different points in the sequence
 | `configDecision()` | Supplies decision defaults during DecisionStep validation and execution |
 | `initialStep()` | Selects the initial cursor when constructing a new Flow document; defaults to the first registered Step |
 | `onRestoreSessionDoc()` | Accepts, migrates, or rejects an existing document before hydration |
-| `defineTool()` | Adds Flow tools after all registered Steps' tool definitions are collected, following hydration |
+| `defineTool()` | Adds Flow tools after all registered agents' tool definitions are collected, following hydration |
 | `configCheckpointing()` | Enables or disables execution checkpoint history and configures its write policy |
 | `onRestoreApprovalSessionDoc()` | Checks or migrates saved state when resuming an approval |
 | `isBatch()` | Controls the engine’s extra pre-run session save |
@@ -121,9 +121,9 @@ Both checks happen before any session I/O. A flow that names a model with no reg
 provider adapter, or an unknown model on a built-in provider, fails at startup of the turn
 rather than halfway through a conversation.
 
-Ordinary Steps' `configLlmCallPolicy()` overrides are also resolved against the Flow's
-`configLlmCallPolicy()` and validated before hydration. `isLogic()` identifies Steps that
-do not require chat-model validation. DecisionSteps follow a separate bootstrap branch:
+The runtime validates each registered agent’s chat-model selection and resolves its call
+policy against the flow default before hydration. Logic steps execute application code.
+Decision steps follow a separate bootstrap branch:
 their decision configuration is validated and their configured provider must be registered.
 
 <div class="callout callout--tip"><span class="callout__title">Tip</span><p>This is why a typo in a model name shows up on the very first request instead of on the third turn when that step finally activates.</p></div>
@@ -211,14 +211,14 @@ For a restored session:
 
 ## 7. Tool composition
 
-`defineTool()` is called on every registered step and on the flow, and the results are merged
+`defineTool()` is called on each registered agent and on the flow, and the results are merged
 into one registry with unique names. This happens after hydration, so tool definitions can
 depend on restored state if they need to — though a definition that varies between turns is
 usually a design smell, because the model sees a different contract each time.
 
-Registration includes inactive Steps and repeats on every invocation. It makes definitions
+Registration includes inactive agents and repeats on every invocation. It makes definitions
 available in the shared registry; it does not expose every registered tool to every model.
-During execution, `useTool()` and the executing Step's decorated tool names select the tools
+During execution, `useTool()` and the executing agent's decorated tool names select the tools
 bound to its chat model. Tool handlers run only after a model candidate has been accepted.
 
 ## 8. Running the turn
@@ -248,7 +248,7 @@ The normal path enters the shared model and tool loop:
    complete the session, or return a transition.
 
 Tool feedback and transitions can prepare further model calls within the same turn. LogicSteps
-instead execute `stepLogic()`; DecisionSteps prepare typed questions and call `onDecision()`
+execute `runLogic()`; DecisionSteps prepare typed questions and call `onDecision()`
 after answer validation. These paths skip the chat-model candidate hooks. See
 [Step execution](/docs/concepts/step-lifecycle/#model-call-and-response-lifecycle).
 
@@ -283,7 +283,7 @@ message.
    remaining recent messages. A compaction failure is logged as a session warning and does
    not fail the turn;
 2. **write memory** back into the flow document;
-3. **write every step's state and model override**, stripping transient state;
+3. **write step state and any agent model override**, stripping transient state;
 4. **write the flow's model selection and context**;
 5. **stamp the schema version**; and
 6. **save with compare-and-swap**, using the document's current revision.
@@ -299,7 +299,7 @@ A matching approval callback loads the existing session and checks the ticket be
 
 ## Failure and recovery lifecycle
 
-Before a model failure reaches the engine, the executing Step can handle it locally or
+Before a chat-model failure reaches the engine, the executing agent can handle it locally or
 delegate to a Flow hook. The Flow hooks supply shared recovery behaviour for Steps that
 do not provide their own result; they are not catch-all handlers for every error in a turn.
 

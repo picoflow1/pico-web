@@ -14,7 +14,7 @@ do with a session document from last month, and using the same flow as a batch w
 - Pick an entry point with `initialStep()`.
 - Control restore and migration with `onRestoreSessionDoc()`.
 - Run a fan-out of independent sessions with `spawnSteps()` and `concurrentSteps()`.
-- Finish a session without a terminal step using `sessionCompleted()`.
+- Finish a session without a terminal step using `flow.markCompleted()`.
 
 ## Conditional entry with initialStep()
 
@@ -56,7 +56,7 @@ and `initialStep()` is not consulted.
 `PresidentStep` is what `config.isPresident` selects:
 
 ```ts
-export class PresidentStep extends Step {
+export class PresidentStep extends AgentStep {
   constructor(flow: Flow) {
     super(flow);
   }
@@ -66,7 +66,7 @@ export class PresidentStep extends Step {
     _priorStep?: string,
   ): MessageTypes {
     const nth = this.getContext<string>("config.nth");
-    this.sessionCompleted();
+    this.flow.markCompleted();
     return new HumanMessageEx(
       this,
       `Who is the ${nth} President of United State`,
@@ -89,20 +89,13 @@ export class PresidentStep extends Step {
 ```
 
 It is a one-shot worker, not a conversation. `onCrossing` builds the entire question
-from `config.nth` — no user input is involved — and calls `sessionCompleted()`
-immediately:
-
-```ts
-public sessionCompleted() {
-  const sd = this.flow.getSessionDoc();
-  sd.runStatus = "completed";
-}
-```
+from `config.nth` — no user input is involved — and calls `this.flow.markCompleted()`
+to set the stored run status to `completed`.
 
 `Flow.run()` reports `completed: step.isEnd()`, and the base `isEnd()` reads exactly that
 status, so the response comes back with `completed: true` on the first and only turn.
 This is the documented alternative to routing through `TerminateSessionStep`: use the
-terminal step for user-facing conversations, and `sessionCompleted()` for workers and
+terminal step for user-facing conversations, and `flow.markCompleted()` for workers and
 coordinators that intentionally finish without a closing exchange.
 
 ## Restore policy
@@ -235,7 +228,7 @@ protected async spawnSteps(): Promise<string> {
 
   const msg = `Finished concurrent flow: ${this.id}`;
   new SessionLogger(this.getSessionDoc()).log(msg);
-  step.sessionCompleted();
+  this.markCompleted();
   return msg;
 }
 ```
@@ -301,7 +294,7 @@ onBotResponse(item, response) {
 }
 ```
 
-Then `step.sessionCompleted()` marks the coordinator finished. Note `goto` is called at
+Then `this.markCompleted()` marks the coordinator finished. Note `goto` is called at
 top level here, not from a child frame — it would throw inside `runStep`.
 
 ## Why it is written this way

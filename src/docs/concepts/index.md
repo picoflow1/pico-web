@@ -10,7 +10,7 @@ persistence, routing, model resolution — hangs off one of them. Getting the di
 responsibility right is most of what "learning PicoFlow" means.
 
 ```text
-Flow -> registered Step -> prompt, tools, typed state, and memory
+Flow -> registered steps -> shared state and memory
                        -> go(...) / stay(...) / direct(...)
                        -> one versioned session document
 ```
@@ -109,17 +109,18 @@ change between turns, a restored session could find that the step named in
 
 ## Step: the customization boundary
 
-A `Step` subclass owns one cohesive part of the conversation. Its constructor takes the flow
-and nothing else:
+Each registered step extends `AgentStep` for chat and tools, `LogicStep` for application
+code, or `DecisionStep` for typed decisions. All three share the `Step` lifecycle. Each
+constructor takes the flow:
 
 ```ts
 protected constructor(flow: Flow)
 ```
 
-A conventional conversational step overrides three members and nothing more:
+An agent can define a prompt, tool schemas, and handlers:
 
 ```ts
-export class CollectNameStep extends Step {
+export class CollectNameStep extends AgentStep {
   constructor(flow: Flow) {
     super(flow);
   }

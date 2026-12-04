@@ -55,7 +55,7 @@ protected configLlmCallPolicy() {
 }
 ```
 
-Every Step inherits that deadline unless its own `configLlmCallPolicy()` returns another
+Each agent inherits that deadline unless its own `configLlmCallPolicy()` returns another
 positive integer or `{ timeoutMs: null }`. The timeout applies to one model invocation
 attempt, not to tool execution or the whole turn, and is not persisted with the model
 selection.

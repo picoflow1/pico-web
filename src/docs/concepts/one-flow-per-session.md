@@ -124,7 +124,7 @@ begins. The invariant does not prevent that. It prevents doing it by mutating on
 Do an application-level handoff instead. Four steps:
 
 **1. Complete the source workflow.** Let it reach `TerminateSessionStep` or call
-`sessionCompleted()`, so the document records that it finished normally.
+`Flow.markCompleted()`, so the document records that it finished normally.
 
 **2. Read the result through the public contract.** Use the run response, or load the
 session and read the owning step's state through the flow API:

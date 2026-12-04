@@ -1,7 +1,7 @@
 ---
 title: "@Tool and @Tools"
 eyebrow: Reference
-lede: "The two Step method decorators: how they expose tools to the model, how the runner picks a handler, why a matching group handler never falls back, and how decoration is inherited."
+lede: "The two AgentStep method decorators: how they expose tools to the model, how the runner picks a handler, why a matching group handler never falls back, and how decoration is inherited."
 source: pf/src/picoflow/utils/tool-util.ts
 ---
 

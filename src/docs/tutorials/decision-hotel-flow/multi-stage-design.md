@@ -19,7 +19,7 @@ decision to give each kind of work the narrowest runtime that can do it.
 
 | Work | Mechanism | Why |
 | --- | --- | --- |
-| Understand and phrase an open-ended conversation | ordinary `Step` with a chat model | It can ask follow-ups and call typed tools |
+| Understand and phrase an open-ended conversation | `AgentStep` | It can ask follow-ups and call typed tools |
 | Choose among declared labels or score a bounded claim | `DecisionStep` with Gemini Decisions | The output is typed evidence rather than prose |
 | Validate, search, price, render a safe fallback, or commit | TypeScript and `LogicStep` | The result must be reproducible and application-owned |
 

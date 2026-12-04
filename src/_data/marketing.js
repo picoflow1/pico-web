@@ -145,7 +145,7 @@ export default {
         {
           question: "Is PicoFlow built on LangChain?",
           answer:
-            "Yes, and we would rather say so than have you find it in a lockfile. <code>@picoflow/core</code> depends on <code>@langchain/core</code> and the LangChain provider packages, and a few LangChain types surface in the class you subclass \u2014 <code>MessageContent</code>, <code>ToolCall</code>, and <code>DynamicStructuredTool</code> all appear on <code>Step</code>. Persisted memory holds serialised LangChain messages. PicoFlow does not replace LangChain; it adds the durable session, step cursor, tool dispatch, and storage layer above it.",
+            "Yes, and we would rather say so than have you find it in a lockfile. <code>@picoflow/core</code> depends on <code>@langchain/core</code> and the LangChain provider packages, and a few LangChain types surface in the class you subclass \u2014 <code>Step</code> and <code>AgentStep</code> expose types such as <code>MessageContent</code>, <code>ToolCall</code>, and <code>DynamicStructuredTool</code>. Persisted memory holds serialised LangChain messages. PicoFlow does not replace LangChain; it adds the durable session, step cursor, tool dispatch, and storage layer above it.",
         },
         {
           question: "What happens to my application if PicoFlow goes away?",

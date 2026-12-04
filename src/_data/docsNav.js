@@ -447,7 +447,7 @@ export default {
 					label: "API",
 					items: [
 						{ title: "Flow", url: "/docs/reference/" },
-						{ title: "Step", url: "/docs/reference/step/" },
+						{ title: "Step and AgentStep", url: "/docs/reference/step/" },
 						{ title: "DecisionStep", url: "/docs/reference/decision-step/" },
 						{
 							title: "go() / stay() / direct()",

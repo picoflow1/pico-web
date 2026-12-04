@@ -78,9 +78,9 @@ degrade to `stay(...)` with an honest message. Do not let a 503 from a pricing A
 twenty-turn booking conversation.
 
 Model invocation failures have their own bounded policy. Use
-`Step.shouldRetryLlmError()` to stop or continue the configured attempt budget,
-`Step.onLlmError()` for final recovery or one temporary alternate model, and
-`Step.onLlmBlocked()` for provider refusals and safety blocks. The Step runs before the
+`AgentStep.shouldRetryLlmError()` to stop or continue the configured attempt budget,
+`AgentStep.onLlmError()` for final recovery or one temporary alternate model, and
+`AgentStep.onLlmBlocked()` for provider refusals and safety blocks. The Step runs before the
 same-named Flow hook. See the [Step reference](/docs/reference/step/#model-refusal-retry-and-recovery-hooks)
 for precedence, contexts, cancellation, and completed-tool safety.
 
@@ -121,26 +121,20 @@ protected defineSteps(): Step[] {
 Give it its own memory namespace. Sharing one with a conversational step replays that
 transcript into the closing turn.
 
-## sessionCompleted() for workers and coordinators
+## Direct completion for one-shot flows and coordinators
 
-A step can mark completion directly, without a terminal conversation turn:
-
-```ts
-step.sessionCompleted();       // on a Step
-this.flow.markCompleted();     // on a Flow
-```
-
-Both set `runStatus = "completed"`. Use them where a closing message would be noise:
+A top-level agent or coordinator can call `Flow.markCompleted()` to finish without another
+model call. Nested steps return results to the step that owns the session.
 
 ```ts
 // A batch coordinator
 protected async spawnSteps(): Promise<string> {
-  const step = await this.goto(PresidentStep);
+  await this.goto(PresidentStep);
   await this.concurrentSteps({ /* ... */ });
 
   const msg = `Finished concurrent flow: ${this.id}`;
   new SessionLogger(this.getSessionDoc()).log(msg);
-  step.sessionCompleted();
+  this.markCompleted();
   return msg;
 }
 ```
@@ -151,11 +145,11 @@ this.flow.markCompleted();
 return direct(args?.json).withContentType(HttpContentType.Json);
 ```
 
-<div class="callout callout--warning"><span class="callout__title">Returning a string from spawnSteps() does not complete anything</span><p>Neither <code>concurrentSteps()</code> nor a returned message changes <code>runStatus</code>. A coordinator that omits <code>sessionCompleted()</code> leaves its session <code>running</code> indefinitely — which is exactly what <code>InvoiceFlow.spawnSteps()</code> does today.</p></div>
+<div class="callout callout--warning"><span class="callout__title">Returning a string from spawnSteps() does not complete anything</span><p>Neither <code>concurrentSteps()</code> nor a returned message changes <code>runStatus</code>. A coordinator that omits <code>markCompleted()</code> leaves its session <code>running</code> indefinitely — which is exactly what <code>InvoiceFlow.spawnSteps()</code> does today.</p></div>
 
 Note the interaction with the response envelope. `completed` is computed from
 `requireCurrentStep().isEnd()`, and the default `isEnd()` reads `runStatus`. So calling
-`sessionCompleted()` mid-turn makes the whole turn report `completed: true`.
+`markCompleted()` mid-turn makes the whole turn report `completed: true`.
 
 ## deleteSession()
 
@@ -220,7 +214,7 @@ A model that "silently ignores" a tool almost always left `missing tool handler:
 | A conversation restarts after one bad turn | Something threw; the session was aborted and a new one was created |
 | Client thinks a failure succeeded | It checked `completed` instead of `success` |
 | `LLM call failed. Reason:length.` | Retries exhausted; often a truncated response — raise `maxTokens` |
-| Sessions accumulate in `running` forever | A coordinator or worker never called `sessionCompleted()` |
+| Sessions accumulate in `running` forever | A coordinator or worker never called `markCompleted()` |
 | Terminal step replays an old transcript | It shares a memory namespace with a conversational step |
 | `Flow 'X' has no current step.` | `flow.currentStep` is null — usually a migration that cleared it |
 | Failure body is plain text where JSON was expected | The failure envelope always uses `HttpContentType.Plain` |

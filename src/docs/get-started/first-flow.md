@@ -12,6 +12,8 @@ them together.
 Assumes you have completed [Installation](/docs/get-started/installation/) and have
 `OPENAI_API_KEY` and `PICOFLOW_KEY` available.
 
+These examples require a [build that exports AgentStep](/docs/get-started/installation/).
+
 ## 1. Create the flow shell
 
 A `Flow` is the durable workflow boundary. It owns the registered name, the default model,
@@ -45,7 +47,7 @@ export class SupportFlow extends Flow {
 Four things are happening here.
 
 `configModel()` is abstract on `Flow`. It declares the default provider, model, model
-parameters, and runner retry policy for every step that does not override it. The `as const` matters: it narrows the literal types so
+parameters, and runner retry policy inherited by agents without their own override. The `as const` matters: it narrows the literal types so
 PicoFlow's catalog can select the exact parameter shape for that model.
 
 `defineSteps()` constructs the step registry. Every step that can be activated by `go(...)`,
@@ -64,16 +66,16 @@ Without it the namespace defaults to the step's class name.
 
 <div class="callout callout--note"><span class="callout__title">Note</span><p>Use explicit <code>.js</code> extensions in relative imports. PicoFlow is ESM and Node's loader does not resolve extensions.</p></div>
 
-## 2. Write the step
+## 2. Write the agent step
 
-A `Step` is the customisation boundary. A conventional conversational step overrides only
-three things: `getPrompt()`, `defineTool()`, and one or more `@Tool` handlers.
+This conversational stage extends `AgentStep` and provides `getPrompt()`, `defineTool()`,
+and a `@Tool` handler. The flow uses `Step[]` so it can mix execution classes.
 
 ```ts
 // src/support-flow/collect-email-step.ts
 import {
   Flow,
-  Step,
+  AgentStep,
   TerminateSessionStep,
   Tool,
   ToolResponseType,
@@ -83,7 +85,7 @@ import {
 } from "@picoflow/core";
 import { z } from "zod";
 
-export class CollectEmailStep extends Step {
+export class CollectEmailStep extends AgentStep {
   constructor(flow: Flow) {
     super(flow);
   }
@@ -139,7 +141,7 @@ boundary.
 ### defineTool()
 
 Returns `ToolType[]`: a `name`, a `description`, and a Zod object `schema`. Definitions from
-every step and from `Flow.defineTool()` are composed into one flow-wide registry, so tool
+each registered `AgentStep` and from `Flow.defineTool()` are composed into one flow-wide registry, so tool
 names must be unique across the entire flow. A duplicate fails at bootstrap.
 
 ### The @Tool handler

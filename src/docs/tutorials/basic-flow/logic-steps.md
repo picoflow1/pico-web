@@ -46,8 +46,7 @@ export class GooLogicStep extends LogicStep {
 }
 ```
 
-No `getPrompt()`, no `defineTool()`, no `onResponse()`. `LogicStep` is a thin subclass
-of `Step`:
+A logic step implements `runLogic()`. It can pass a prompt to an agent or decision destination with `go(...).withPrompt(...)`.
 
 ```ts
 export abstract class LogicStep extends Step {
@@ -55,16 +54,11 @@ export abstract class LogicStep extends Step {
     super(flow);
   }
 
-  public isLogic(): boolean {
-    return true;
-  }
-
   abstract runLogic(): Promise<LogicResponseType>;
 }
 ```
 
-`isLogic()` returning `true` is the entire signal. The runner checks it and dispatches
-to `LogicRunner` instead of `LlmRunner`.
+PicoFlow dispatches a `LogicStep` instance to `LogicRunner`.
 
 ## Where the state lands
 
@@ -136,19 +130,18 @@ handled the second city temperature. `WeatherStep`'s tool handler returns
 ```text
 WeatherStep.get_weather -> go(FooLogicStep)
   flow.goto(FooLogicStep)
-  runner sees step.isLogic() -> LogicRunner.send
+  dispatches FooLogicStep -> LogicRunner.send
     FooLogicStep.runLogic() -> go(GooLogicStep).withState({fooData})
     flow.goto(GooLogicStep); GooLogicStep.saveState({fooData})
     next step is still logic -> LogicRunner.send again
       GooLogicStep.runLogic() -> go(FavoritesStep).withState({gooData})
       flow.goto(FavoritesStep); FavoritesStep.saveState({gooData})
-      next step is not logic -> LlmRunner.send
+      FavoritesStep is an AgentStep -> LlmRunner.send
         FavoritesStep.onCrossing(...) -> getPrompt() -> model call
   response returned to the user
 ```
 
-`LogicRunner` recurses while the new step is also logic and hands over to `LlmRunner`
-the moment it is not. The user never sees a turn boundary at a logic step; from the
+`LogicRunner` continues through logic steps. Shared dispatch sends `FavoritesStep` to `LlmRunner`. The user never sees a turn boundary at a logic step; from the
 outside, one message went in and the favourites question came back.
 
 Two smaller details. `LogicRunner` still pushes a message into the step's memory

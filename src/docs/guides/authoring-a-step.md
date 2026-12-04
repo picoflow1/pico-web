@@ -6,13 +6,13 @@ source: pico-demo/docs/step-authoring-contract.md
 ---
 
 Reach for this page when adding a stage to an existing flow, or when a step has grown hooks
-you are not sure it needs. A conventional conversational step needs three members. Everything
-else on `Step` is opt-in, and most of it should stay unused.
+you are unsure about. Start with `AgentStep` for chat-model work, `LogicStep` for application code,
+or `DecisionStep` for typed provider decisions. The shared lifecycle comes from `Step`.
 
 ## The short version
 
 ```ts
-export class CollectNameStep extends Step {
+export class CollectNameStep extends AgentStep {
   constructor(flow: Flow) {
     super(flow);
   }
@@ -99,6 +99,8 @@ Pass an explicit `userMessage`, or set the child up in its `onEnter()`. Do not a
 
 ## The override hooks
 
+Prompt and lifecycle hooks are shared. Chat tools, candidate checks, response handling, and structured output belong to `AgentStep`.
+
 | Hook | Default | Override when |
 | --- | --- | --- |
 | `getPrompt()` | Returns `_prompt` state if a transition attached one, otherwise `null` | The step needs a system prompt built from state, context or prompt files |
@@ -110,25 +112,24 @@ Pass an explicit `userMessage`, or set the child up in its `onEnter()`. Do not a
 | `onRestore()` | no-op | Rebuild runtime-only caches without repeating entry work |
 | `onStart()` | `onEnter()` then `onCrossing(null)` | The initial step needs custom bootstrap |
 | `onCrossing(message, priorStep?)` | Synthesises `HumanMessageEx("Start")` when there is no incoming message | The stage must transform, replace or forward the incoming message |
-| `run(userMessage?)` | Wraps a non-empty string as `HumanMessageEx` and starts the model runner | Pre-model preparation is needed; call `super.run(message)` |
+| `run(userMessage?)` | Wraps a non-empty string as `HumanMessageEx` and dispatches by execution class | Pre-model preparation is needed; call `super.run(message)` |
 | `checkResponse(result)` | `false` | A bad response should be retried. **`true` means retry** |
 | `onResponse(result)` | Stringifies objects, otherwise returns the result | Free-form or structured output needs validation, rewriting, or routing |
 | `structOutputSchema()` | `null` | The provider should constrain output to a schema |
-| `isEnd()` | Reads `runStatus === "completed"` | Rarely; prefer `TerminateSessionStep` or `sessionCompleted()` |
+| `isEnd()` | Reads `runStatus === "completed"` | Rarely; prefer `TerminateSessionStep` or `Flow.markCompleted()` |
 
 Two hooks are commonly misused. `onEnter()` runs on nested activation too, so anything
 expensive there runs once per `runStep()` call. And `checkResponse()` may run several times
 inside the retry loop, so it must be deterministic and free of side effects.
 
-`isLogic()` should only be changed by extending `LogicStep`, which also requires
-`runLogic(): Promise<LogicResponseType>`.
+Implement `runLogic()` on a `LogicStep`. Implement `defineQuestions()` and `onDecision()` on a `DecisionStep`.
 
 ## Complete step skeleton
 
 Every normal hook, with the real signatures. A real step implements a fraction of these.
 
 ```ts
-export class CustomStep extends Step {
+export class CustomStep extends AgentStep {
   constructor(flow: Flow) {
     super(flow);
   }
@@ -217,7 +218,7 @@ Memory namespace names become persisted object keys, so they must match
 6. Do `onStart`, `onRestore`, `onEnter`, `onExit` and `onCrossing` avoid duplicating work?
 7. If `run()` is overridden, does it call `super.run(message)`?
 8. Are shared memory namespaces deliberate — especially for parallel children?
-9. Is completion explicit, through `TerminateSessionStep` or `sessionCompleted()`?
+9. Is completion explicit, through `TerminateSessionStep` or `Flow.markCompleted()`?
 10. Do tests cover invalid input, retries, transitions, restore, nested work, direct
     responses, content type and persisted state?
 

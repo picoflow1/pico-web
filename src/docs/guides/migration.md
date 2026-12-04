@@ -10,6 +10,27 @@ rename, a memory namespace rename, a state restructure, or an upgrade that chang
 `K.sessionDocVersion`. Live conversations are stored documents, and a deploy is a schema
 migration whether or not you treat it as one.
 
+## Migrating chat steps to AgentStep
+
+Use a build of `@picoflow/core` that exports `AgentStep`. Older builds use `Step`
+for chat execution.
+
+1. Import `AgentStep` from `@picoflow/core` and change each chat class to extend it.
+   Keep the concrete class name or explicit ID so existing sessions still find the step.
+2. Keep `Step` for shared types such as `defineSteps(): Step[]`. Keep application-code
+   steps on `LogicStep` and typed decisions on `DecisionStep`. The runtime chooses
+   each runner by class.
+3. Configure chat models, tools, structured output, and chat recovery on agents.
+   Configure decision providers with `useDecision()`. `getPrompt()` and the
+   `go(...).withPrompt(...)` handoff are shared by agent and decision steps.
+4. Rebuild PicoFlow and the consuming application, then run a new turn and a restored
+   turn. If the application uses parallel agents, verify a worker that inherits an
+   override and a worker with a factory-supplied override.
+
+Changing only the superclass preserves the concrete step ID and stored session and
+checkpoint formats. Use the session migration hook below if you also rename step IDs,
+change memory namespaces, or restructure persisted state.
+
 ## The real signature
 
 ```ts

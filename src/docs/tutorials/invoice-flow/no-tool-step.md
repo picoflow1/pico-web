@@ -45,7 +45,7 @@ entirely.
 
 ```ts
 const PromptTemplate = Prompt.file("prompt/nt-prompt.md");
-export class NoToolStep extends Step {
+export class NoToolStep extends AgentStep {
   constructor(flow: Flow) {
     super(flow);
   }

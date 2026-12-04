@@ -83,7 +83,7 @@ description: "How PicoFlow turns a business process into a customer-facing conve
         </div>
         <div>
           <dt>Step</dt>
-          <dd>The local boundary for one customer interaction: prompt, tools, state, validation, and routing.</dd>
+          <dd>A workflow stage with state and routing. An AgentStep can use a chat model and call tools.</dd>
         </div>
         <div>
           <dt>Session</dt>
@@ -155,12 +155,12 @@ description: "How PicoFlow turns a business process into a customer-facing conve
       </div>
       {% set productCode %}
 import {
-  Flow, Step, TerminateSessionStep,
+  Flow, AgentStep, TerminateSessionStep,
   Tool, go, stay,
 } from "@picoflow/core";
 import { z } from "zod";
 
-export class CollectEmailStep extends Step {
+export class CollectEmailStep extends AgentStep {
   getPrompt() {
     return "Ask for the customer's account email.";
   }

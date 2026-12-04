@@ -7,7 +7,7 @@ source: picoflow/src/picoflow/flow/decision-step.ts, picoflow/src/picoflow/flow/
 
 `DecisionStep` is a `Step` specialization for typed, non-generative decisions.
 It participates in the same registry, state, memory, routing, nested execution,
-and persistence lifecycle as an ordinary step, but it does not configure a chat
+and persistence lifecycle as an agent or logic step, but it does not configure a chat
 model or tools.
 
 ## The members you implement

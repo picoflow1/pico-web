@@ -157,7 +157,7 @@ Cosmos service-principal fields, provider keys, and `PICOFLOW_KEY`.
 Three things are explicit on purpose and are never read from the environment:
 
 - **Runner retry attempts.** `retryAttempts` is a positive integer on a
-  `configModel()` or `useModel(...)` selection. A Step inherits its Flow value
+  `configModel()` or `useModel(...)` selection. An agent inherits its flow value
   unless it sets its own; the selection is persisted with the session.
 - **Model names and hyperparameters.** These belong in `configModel()` and
   `useModel(...)`, so the model plan persisted in the session document reflects

@@ -50,7 +50,7 @@ Session document
 ### runStatus
 
 `running` is the normal state. `TerminateSessionStep` sets `completed`, as does an explicit
-`sessionCompleted()` call on a step. An unhandled flow error sets `aborted` and attempts to
+`Flow.markCompleted()` call. An unhandled flow error sets `aborted` and attempts to
 persist the error before returning `success: false`.
 
 `approval_pending` marks an approval or a durable batch in progress. For top-level approval, a chat request or matching callback can close an overdue ticket and set `expired`. A later ordinary chat request with a `completed`, `aborted`, or `expired` session ID starts a new session.

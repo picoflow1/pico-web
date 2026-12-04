@@ -110,14 +110,14 @@ non-tool AI response becomes the turn response and routes to `END`; tool argumen
 later inside hand-written tool nodes. LangGraph can implement an equivalent validation node,
 conditional retry edge, or model-call wrapper, but the application must design its state,
 routing, retry accounting, and observability. PicoFlow centralizes that policy behind the
-regular `Step` contract.
+`AgentStep` contract.
 
 This produces three complementary validation layers in a well-built PicoFlow flow:
 
 | Layer | Responsibility |
 | --- | --- |
 | Zod tool or structured schema | Reject the wrong data shape |
-| `Step.checkResponse()` | Veto a contextually unacceptable model result before it has effects and regenerate it |
+| `AgentStep.checkResponse()` | Veto a contextually unacceptable model result before it has effects and regenerate it |
 | Tool handler plus `stay(reason)` | Recheck authoritative domain invariants at the side-effect boundary and give explicit corrective feedback |
 
 The middle layer is the distinctive PicoFlow advantage. Automatic schema validation answers
@@ -142,7 +142,7 @@ The direct graph validates considerably more than the PicoFlow demo:
 
 | Boundary | PicoFlow HotelFlow | Direct HotelLanggraph |
 | --- | --- | --- |
-| Whole-response acceptance | Framework provides `Step.checkResponse()` veto and retry, but HotelFlow does not override it | No shared acceptance hook in this implementation; non-tool output is accepted and ends the run |
+| Whole-response acceptance | Framework provides `AgentStep.checkResponse()` veto and retry, but HotelFlow does not override it | No shared acceptance hook in this implementation; non-tool output is accepted and ends the run |
 | `capture_choices.json` | Catches parse failure, then dereferences the possibly undefined result | Rejects invalid JSON with tool feedback |
 | Dates | Reads start/end and sends them to pricing | Requires both, parses both, requires checkout after check-in |
 | Room and amenities values | Trusts submitted arrays | Filters values against the template's allowlists |

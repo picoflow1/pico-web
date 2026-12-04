@@ -45,11 +45,11 @@ for a new session.
 
 ```ts
 // src/myflow/customer-flow/collect-customer-step.ts
-import { Flow, Step, Tool, TerminateSessionStep, go, stay } from "@picoflow/core";
+import { AgentStep, Flow, Tool, TerminateSessionStep, go, stay } from "@picoflow/core";
 import type { ToolResponseType, ToolType } from "@picoflow/core";
 import { z } from "zod";
 
-export class CollectCustomerStep extends Step {
+export class CollectCustomerStep extends AgentStep {
   constructor(flow: Flow) {
     super(flow);
   }
@@ -179,8 +179,8 @@ before mutating the registry.
 | Registered name | Class name, or an overridden static `id` | Baked into every session document; renaming breaks resume |
 | Initial step | First entry of `defineSteps()`, or `initialStep()` | `initialStep()` can read request context; the ordering rule cannot |
 | Memory layout | Per-step default namespace, or shared via `useMemory(...)` | Shared namespaces give continuity; separate ones isolate tool traces |
-| Model scope | Flow default only, or per-step `useModel(...)` | Step overrides are persisted in the session document |
-| Terminal step | Include `TerminateSessionStep`, or call `sessionCompleted()` | Conversations should terminate through the step; workers may not need it |
+| Model scope | Flow default only, or per-agent `useModel(...)` | Agent model overrides are persisted in the session document |
+| Terminal step | Include `TerminateSessionStep`, or call `Flow.markCompleted()` | Conversations should terminate through the step; workers may not need it |
 
 `initialStep()` is only worth overriding when the starting cursor depends on runtime context.
 `BasicFlow` does exactly that:

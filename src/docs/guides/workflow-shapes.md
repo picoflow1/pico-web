@@ -73,8 +73,7 @@ Design rules:
 - use `onCrossing()` to synthesise the opening message, since no human wrote one;
 - use `direct(...)` when the answer is already computed and another model call adds nothing;
 - set `HttpContentType.Json` when the caller wants the payload, not prose;
-- a terminal step is optional — completion can come from `markCompleted()` or
-  `sessionCompleted()`.
+- the top-level flow can finish directly with `markCompleted()`.
 
 "One-shot" describes the HTTP contract, not the number of model calls. `InvoiceFlow` makes
 several: request the file, attach it, extract, capture.
@@ -169,7 +168,7 @@ They are frequently confused. They share nothing.
 
 ## Common wrong turns
 
-<div class="callout callout--warning"><span class="callout__title">A coordinator that never finishes</span><p><code>concurrentSteps()</code> does not mark the outer session completed. Returning a string from <code>spawnSteps()</code> does not either. Call <code>sessionCompleted()</code> on a step, or <code>markCompleted()</code> on the flow, when the coordinator is genuinely done. <code>InvoiceFlow.spawnSteps()</code> is a live example of a coordinator that leaves its session running.</p></div>
+<div class="callout callout--warning"><span class="callout__title">A coordinator that never finishes</span><p><code>concurrentSteps()</code> does not mark the outer session completed. Returning a string from <code>spawnSteps()</code> does not either. Call <code>markCompleted()</code> on the flow when the coordinator is genuinely done. <code>InvoiceFlow.spawnSteps()</code> is a live example of a coordinator that leaves its session running.</p></div>
 
 <div class="callout callout--danger"><span class="callout__title">Infinite fan-out</span><p>Never return <code>_concurrent: true</code> from <code>onConfig</code>. Each worker would start another coordinator, which would spawn more workers.</p></div>
 

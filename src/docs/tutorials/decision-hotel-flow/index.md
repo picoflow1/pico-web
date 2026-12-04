@@ -31,7 +31,7 @@ Three `DecisionStep`s form typed boundaries:
 - `PresentationJudgeStep` checks a generated draft against the actual hotel
   names and prices before the user sees it.
 
-Five ordinary `Step`s collect criteria. `SearchHotelsStep` is a model-free
+Five `AgentStep` instances collect criteria. `SearchHotelsStep` is a model-free
 `LogicStep`. `PresentStep` generates a draft, validates hotel selection in code,
 and finishes the booking with an exact response.
 

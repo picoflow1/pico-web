@@ -6,7 +6,7 @@ source: pf/src/picoflow/flow/decision-step.ts, pf/src/picoflow/flow/decision-run
 ---
 
 `DecisionStep` extends `Step` for bounded decisions whose output should be typed
-evidence rather than generated prose. Register it alongside ordinary `Step`s and
+evidence rather than generated prose. Register it alongside `AgentStep` and
 `LogicStep`s in `Flow.defineSteps()`.
 
 PicoFlow includes TypeSafe Jev, Gemini Decisions, and OpenAI Decisions. All
@@ -185,9 +185,9 @@ Resolution order is framework defaults, Flow configuration, then Step override.
 Unlike chat `retryAttempts`, decision `maxRetries` is not the total attempt
 budget. `maxRetries: 2` permits three attempts.
 
-Decision steps reject `.useModel()`, tools, decorated tool handlers, and
-`structOutputSchema()`. Use a regular `Step` when the model must generate prose
-or call a tool.
+Configure the decision provider with `useDecision()`. Chat-model selection, tools, and
+`structOutputSchema()` belong to [AgentStep](/docs/reference/step/). At runtime,
+PicoFlow rejects chat-tool and structured-chat declarations on a decision step.
 
 ## Provider registration
 

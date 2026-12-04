@@ -59,7 +59,7 @@ protected async spawnSteps(): Promise<string> {
 
   const msg = `Finished concurrent flow: ${this.id}`;
   new SessionLogger(this.getSessionDoc()).log(msg);
-  step.sessionCompleted();
+  this.markCompleted();
   return msg;
 }
 ```
@@ -137,7 +137,7 @@ root. Three properties follow from this design:
 
 | Concern | What the framework does | What you must add |
 | --- | --- | --- |
-| Completion | Nothing. The coordinator session stays `running` | `sessionCompleted()` on a step, or `flow.markCompleted()` |
+| Completion | Nothing. The coordinator session stays `running` | `this.markCompleted()` in the coordinator |
 | Failure | Catches per item, logs to the session `error` array and `console.error`, continues | Detect that fewer results arrived than items, and decide the outcome |
 | Retry | None | Re-drive failed items, through an idempotent path |
 | Partial success | No aggregation, no rollback | Record which items succeeded; decide whether partial is acceptable |
@@ -242,7 +242,7 @@ the contrast with LangGraph's scheduling and recovery boundaries.
 
 | Symptom | Cause |
 | --- | --- |
-| Coordinator session never completes | Nothing called `sessionCompleted()` or `markCompleted()` |
+| Coordinator session never completes | Nothing called `markCompleted()` |
 | `onBotResponse` saves `undefined` | The callback receives the HTTP response; read `response.data` |
 | Worker returns `FlowClass 'X' not registered.` | `SELF_URL` points at a different deployment |
 | `connect ECONNREFUSED` in the session error log | `SELF_URL` unset or wrong; it must be the full run endpoint |

@@ -134,22 +134,11 @@ protected configModel() {
 ```
 
 Two steps override it. `WeatherStep` gets `gpt-5` and `DOBStep` gets `gpt-5.1`, both
-with `reasoning: { effort: "low" }`. Everything else inherits `gpt-4o-mini`.
+with `reasoning: { effort: "low" }`. Other agent steps inherit `gpt-4o-mini`.
 
-During `bootstrap()` the flow walks its steps and fills in the gaps:
-
-```ts
-for (const [, step] of this.stepMap) {
-  const name = step.getModel();
-  if (!name) {
-    step.inheritModel(this.getModelSelection());
-  }
-  if (!step.isLogic()) flowEngine.validateModel(step.getModelSelection());
-}
-```
-
-Note the second line: logic steps are skipped, because they never call a model.
-Everything else is validated against the registered providers on the first request.
+During bootstrap, PicoFlow validates the flow default and each registered agent's effective
+chat-model selection. A `LogicStep` executes application code. A `DecisionStep` resolves
+its provider and model through `useDecision()` and the flow's decision defaults.
 
 ### The parameter merge rule
 
@@ -186,8 +175,7 @@ Flow params are inherited **only when the step selected the same provider and mo
 A step on a different model starts from an empty parameter set.
 
 `retryAttempts` is different: it is PicoFlow's runner policy, not a provider
-parameter. A Step inherits the Flow value even when it selects a different
-model, unless the Step explicitly provides its own value. BasicFlow sets three
+parameter. An agent inherits the flow value even when it selects a different model, unless it supplies its own value. BasicFlow sets three
 attempts once in `configModel()`, so its `gpt-5` and `gpt-5.1` stages use the
 same runner policy without inheriting an invalid temperature.
 

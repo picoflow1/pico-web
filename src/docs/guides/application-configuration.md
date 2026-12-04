@@ -112,7 +112,7 @@ protected configModel() {
 }
 ```
 
-An ordinary Step inherits this selection unless its registered instance uses
+An agent step inherits this selection unless its registered instance uses
 `.useModel({ provider: "openai", name: "gpt-4o" })`. Model selections are validated during
 Flow bootstrap. See the [model catalog](/docs/reference/model-catalog/) for supported
 parameters and the [Flow reference](/docs/reference/#configllmcallpolicy) for shared chat-call

@@ -1,13 +1,20 @@
 ---
-title: Step
+title: Step and AgentStep
 eyebrow: Reference
-lede: "The Step customization boundary: every override hook with its real signature, the state, memory, model and nested-execution helpers, and the runtime plumbing you should leave alone."
+lede: "The shared Step contract and the chat-model APIs provided by AgentStep."
 source: pf/src/picoflow/flow/step.ts
 ---
 
-`Step` is the class you subclass for each stage of a workflow. It owns a prompt, a set of
-exposed tools, its own persistent state, a memory namespace, an optional model override, and
-the transitions it returns.
+`Step` provides shared workflow state, memory, lifecycle hooks, and routing. Register steps
+through one of its three execution classes.
+
+| Class | Execution |
+| --- | --- |
+| `AgentStep extends Step` | Chat-model calls, tools, and structured output |
+| [LogicStep](/docs/reference/logic-and-terminal-steps/#logicstep) | Application code through `runLogic()` |
+| [DecisionStep](/docs/reference/decision-step/) | Typed questions and answers through a decision provider |
+
+`TerminateSessionStep` extends `AgentStep`. Mixed flows still declare `defineSteps(): Step[]`.
 
 ```ts
 export abstract class Step {
@@ -22,10 +29,12 @@ export abstract class Step {
 
 ## Override hooks
 
+`AgentStep` adds model-call policy, tools, output, and chat recovery. Prompt, activation, approval, and completion hooks belong to `Step`.
+
 | Hook | Default | Override when |
 | --- | --- | --- |
 | `configLlmCallPolicy()` | `{}` — inherits the Flow policy | This Step needs another `timeoutMs`, or `{ timeoutMs: null }` to remove the Flow deadline |
-| `getPrompt()` | Returns the `_prompt` state value saved by `.withPrompt(...)`, else `null` | The step needs a system prompt |
+| `getPrompt()` | Returns the `_prompt` state value saved by `.withPrompt(...)`, else `null` | An agent needs a system prompt or a decision step needs common question guidance |
 | `defineTool()` | `[]` | The flow needs a tool registered with a name, description, and Zod object schema |
 | `useTool()` | `[]` | The step exposes a tool defined elsewhere, or keeps an undecorated legacy handler |
 | `onStart()` | Calls `onEnter()`, then `onCrossing(null)` | A new session's starting step needs custom bootstrap |
@@ -39,7 +48,6 @@ export abstract class Step {
 | `shouldRetryLlmError()` | `undefined` — delegate to the Flow, then framework default | A thrown invocation error should stop early or use another configured attempt |
 | `onLlmError()` | `null` — delegate to the Flow | Exhausted or declined model work needs a final response, route, or one temporary alternate model |
 | `structOutputSchema()` | `null` | The provider should use constrained structured output |
-| `isLogic()` | `false` | Never directly — extend `LogicStep` instead |
 | `approvalSchemas()` | `{}` | The saved approval request or reviewer’s decision needs Step-specific validation |
 | `onApprovalRequested()` | `{ status: "pending" }` | Dispatch the saved ticket or return an immediate decision |
 | `onApprovalResolved()` | Throws when missing | Apply a recorded decision for a Step that requests approval |
@@ -54,14 +62,14 @@ turn.
 ### Configuration, activation, and response signatures
 
 ```ts
-// Configuration and model-call preparation
+// AgentStep configuration and model-call preparation
 protected configLlmCallPolicy(): LlmCallPolicyOverride;
-public getPrompt(): string | null;
 public defineTool(): ToolType[];
 public useTool(): string[];
 public structOutputSchema(): object | null;
 
-// Activation and restoration
+// Shared Step prompt, activation, and restoration
+public getPrompt(): string | null;
 public async onStart(): Promise<MessageTypes | null>;
 public async onRestore(): Promise<void>;
 protected async onEnter(): Promise<void>;
@@ -71,10 +79,11 @@ public onCrossing(
   _priorStep?: string,
 ): MessageTypes | null;
 
-// Candidate validation, response handling, and execution kind
+// AgentStep candidate validation and response handling
 public checkResponse(llmResult: string | object): boolean;
 public async onResponse(llmResult: string | object): Promise<LastResponseType>;
-public isLogic(): boolean;
+
+// Shared Step completion
 public isEnd(): boolean;
 ```
 
@@ -83,8 +92,7 @@ For the order and frequency of these calls, see
 
 ### Model refusal, retry, and recovery hooks
 
-The three model-failure hooks have distinct jobs and precedence. They apply to ordinary
-chat-model `Step`s; [`DecisionStep`](/docs/reference/decision-step/) uses its separate
+The three model-failure hooks have distinct jobs and precedence. They apply to `AgentStep`; [`DecisionStep`](/docs/reference/decision-step/) uses its separate
 `onDecisionError()` chain.
 
 #### onLlmBlocked()
@@ -182,12 +190,10 @@ read the saved effect or route to review, never blindly repeat it.
 ### run()
 
 ```ts
-public async run(userMessage?: string): Promise<MessageContent | null>;
+public async run(userMessage?: string): Promise<ParallelStepOutput>;
 ```
 
-Wraps a non-empty `userMessage` in a `HumanMessageEx` and hands control to the shared model
-runner. Override it only to prepare state, and call `super.run(message)` unless you are
-deliberately replacing the whole model loop.
+Wraps a non-empty `userMessage` in a `HumanMessageEx` and dispatches to the runner selected by the step class. Call `super.run(message)` when an override only prepares state.
 
 ### LastResponseType
 
@@ -263,6 +269,8 @@ calling branch's current clone; raw child history is discarded after the branch 
 
 ## Model and output helpers
 
+Model selection, policy, and provider-family lookup belong to `AgentStep`. The response content type is shared on `Step`.
+
 | API | Signature |
 | --- | --- |
 | `useModel` | `useModel<const Provider extends string, const Name extends string>(selection: ModelSelectionFor<Provider, Name>): this` |
@@ -290,9 +298,8 @@ transition over assigning it directly — see [go() / stay() / direct()](/docs/r
 
 | API | Signature | Purpose |
 | --- | --- | --- |
-| `runStep` | `runStep(stepClass: StepClassType, userMessage?: string): Promise<MessageContent \| null>` | Run one registered child in an in-memory frame |
+| `runStep` | `runStep(stepClass: StepClassType, userMessage?: string): Promise<ParallelStepOutput>` | Run one registered child in an in-memory frame |
 | `runSteps` | `runSteps(requests: readonly RunStepRequest[], options?: RunStepsOptions): Promise<ParallelBatchResult>` | Run isolated child instances through a bounded fork/join barrier |
-| `sessionCompleted` | `sessionCompleted(): void` | Set `runStatus` to `completed` |
 | `isEnd` | `isEnd(): boolean` | Report completion for the response envelope |
 
 ```ts
@@ -311,9 +318,9 @@ type RunStepsOptions = {
 };
 ```
 
-`runSteps()` creates a fresh worker for every request internally. There is no decorator,
-factory hook, or other caller-side registration syntax: pass the same Step classes that are
-already registered with the Flow. `parallelParamsSchema()` may return a Zod-compatible
+`runSteps()` creates a fresh worker per request from the registered step class. Override
+`createParallelInstance()` when a worker needs a custom constructor. An agent worker
+gets a copy of the registered agent's model override unless the worker factory supplies one. `parallelParamsSchema()` may return a Zod-compatible
 validator for `params`; `getParallelInvocation()` exposes the frozen params, branch key,
 request index, scope path and cancellation signal inside the worker.
 
@@ -375,8 +382,9 @@ uses a one-child atomic barrier and receives the same isolation guarantees.
 Nested execution increments the sequence level recorded in the session document but never
 moves the durable cursor.
 
-For normal user-facing completion, transition to `TerminateSessionStep`. Use
-`sessionCompleted()` for workers and coordinators that finish without a closing conversation.
+For a closing model turn, transition to `TerminateSessionStep`. The top-level owner
+can return `finish(content)` or call `flow.markCompleted()` to finish directly. Nested
+workers return a result to their owner.
 See [Nested execution](/docs/guides/nested-execution/).
 
 ## Runtime plumbing — do not override
@@ -387,15 +395,7 @@ override them:
 - **Execution frames:** `pushExecutionFrame()`, `Step.hasExecutionScope()`,
   `Step.getCurrentExecutionStep()`, `enterCurrentStep()`, `exitCurrentStep()`.
 - **Persistence:** `createDoc()`, `readDoc(stepDoc)`, `writeDoc(stepDoc)`.
-- **Tool dispatch:** `obtainTools()`, `isToolAvailable(name)`, `hasToolHandler(nameOrNames)`,
+- **AgentStep tool dispatch:** `obtainTools()`, `isToolAvailable(name)`, `hasToolHandler(nameOrNames)`,
   `invokeToolHandler(toolOrTools)`.
-- **Model plumbing:** `inheritModel(model)`.
+- **AgentStep model plumbing:** `inheritModel(model)`.
 - **Identity:** `getName()`, `getMemorySpace()`.
-
-`invokeTool(_tools: ToolCall[]): Promise<[string, boolean]>` still exists on the class and
-returns `['', false]`, but the runner never calls it. Dispatch goes through
-`invokeToolHandler(...)`. Do not build anything new on `invokeTool`.
-
-Override `isLogic()` only by extending [`LogicStep`](/docs/reference/logic-and-terminal-steps/);
-claiming an ordinary `Step` is logic-backed bypasses the `runLogic()` contract and will fail
-in `LogicRunner`.

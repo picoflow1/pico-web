@@ -261,7 +261,7 @@ These are different operations with different consequences.
 | Operation | What it does | Document | Session ID |
 | --- | --- | --- | --- |
 | `TerminateSessionStep` | Sets `runStatus = "completed"` in `onEnter()`, reports `isEnd()` | Retained | Cannot be resumed; a new request with it creates a new session |
-| `sessionCompleted()` / `markCompleted()` | Sets `runStatus = "completed"` directly | Retained | Same |
+| `Flow.markCompleted()` | Sets `runStatus = "completed"` directly | Retained | Same |
 | Unhandled error | Engine sets `runStatus = "aborted"` and persists the message | Retained | Same |
 | `deleteSession(id)` | Removes the row or document, under the same lock and revision check as a write | Gone | Gone |
 

@@ -67,7 +67,7 @@ static fromSelection(selection: ModelSelection): CatalogModelSelection;
 ```
 
 The runtime validator. It is called on the flow default from `configModel()`, on every
-`Step.useModel(...)`, on `Memory.setSummaryModel(...)`, and again from
+`AgentStep.useModel(...)`, on `Memory.setSummaryModel(...)`, and again from
 `FlowEngine.validateModel()`.
 
 | Selection | Result |

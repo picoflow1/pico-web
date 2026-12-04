@@ -5,7 +5,13 @@ lede: Published changes to @picoflow/core, with migration steps and compatibilit
 source: picoflow/README.md, picoflow/npmlib/package.json
 ---
 
-<div class="callout callout--tip"><span class="callout__title">Latest stable release</span><p><code>@picoflow/core@1.1.2</code> was published on <time datetime="2026-08-09">August 9, 2026</time>. Pin this version while you evaluate the runtime and review the changes below.</p></div>
+## Next API change in source
+
+Chat steps extend `AgentStep`. `Step` supplies the shared workflow API, while
+`LogicStep` and `DecisionStep` continue to extend it directly. The current tutorials
+use this API. See the [AgentStep migration guide](/docs/guides/migration/#migrating-chat-steps-to-agentstep) for the required build and code changes.
+
+The sections below record published releases.
 
 ## 1.1.2 — August 9, 2026
 

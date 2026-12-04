@@ -95,7 +95,7 @@ class-based syntax used by sequential nesting—there is no decorator, factory h
 parallel-only registration:
 
 ```ts
-export class ConcurStep1 extends Step {
+export class ConcurStep1 extends AgentStep {
   public override async run() {
     const { params } = this.getParallelInvocation<{ topic: string }>();
     this.saveState({ result: await this.lookup(params.topic) });

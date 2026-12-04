@@ -64,7 +64,7 @@ protected configModel() {
 }
 ```
 
-Every step without its own `useModel(...)` override inherits this selection, including
+Each agent without its own `useModel(...)` override inherits this selection, including
 `retryAttempts`. See
 [Model catalog](/docs/reference/model-catalog/) for the typing rules.
 
@@ -171,7 +171,7 @@ protected initialStep() {
 public defineTool(): ToolType[];
 ```
 
-Flow-level tool definitions. They are merged with every step's `defineTool()` into one
+Flow-level tool definitions. They are merged with each registered agent's `defineTool()` into one
 flow-wide registry during `bootstrap()`. Duplicate names throw
 `Duplicate tool '<name>' registered in flow '<id>'.` See [Defining and handling tools](/docs/guides/tools/).
 
@@ -232,7 +232,7 @@ public async concurrentSteps<T>(options: {
 `Promise.all`, and issues one `SelfClient` POST per item to `SELF_URL` carrying
 `{ flowName, config }`. Each item therefore gets its own session document. Returning a string
 from `spawnSteps()` does not complete the coordinator session; call `markCompleted()` or
-`sessionCompleted()` explicitly. See [Concurrent batch mode](/docs/guides/concurrent-steps/).
+`Flow.markCompleted()` explicitly. See [Concurrent batch mode](/docs/guides/concurrent-steps/).
 
 ### run()
 
@@ -364,8 +364,8 @@ or override them: `bootstrap`, `collectSteps`, `saveSession`, `tallyToken`, `set
 
 <div class="cards">
 	<a class="card" href="/docs/reference/step/">
-		<span class="card__title">Step</span>
-		<span class="card__body">Every override hook, state helper, memory helper, and the plumbing you should leave alone.</span>
+		<span class="card__title">Step and AgentStep</span>
+		<span class="card__body">Shared state, memory and lifecycle APIs, plus agent tools, model selection, and response hooks.</span>
 	</a>
 	<a class="card" href="/docs/reference/decision-step/">
 		<span class="card__title">DecisionStep</span>

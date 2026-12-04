@@ -26,7 +26,6 @@ protected async capture_json(
   args: Record<string, any>,
 ): Promise<ToolResponseType> {
   this.saveState({ json: args?.json });
-  // this.sessionCompleted();
 
   // direct(...) returns JSON immediately, without another model call, and keeps this step active.
   this.flow.markCompleted();
@@ -42,8 +41,7 @@ are deep-equal.
 
 **`markCompleted()`** sets `runStatus = 'completed'` on the session document.
 `Step.isEnd()` reads that field, so the flow's run response reports
-`completed: true` with no terminal step involved. The commented-out
-`sessionCompleted()` above it is the `Step`-level equivalent.
+`completed: true` with no terminal step involved.
 
 **`direct(args?.json).withContentType(...)`** ends the turn with the object
 itself.

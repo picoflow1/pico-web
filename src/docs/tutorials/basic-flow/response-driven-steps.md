@@ -26,7 +26,7 @@ reply is well formed.
 const PROMPT = Prompt.file("prompt/favorites.md");
 const SCHEMA = Prompt.file("prompt/favorites.json");
 
-export class FavoritesStep extends Step {
+export class FavoritesStep extends AgentStep {
   constructor(flow: Flow) {
     super(flow);
   }

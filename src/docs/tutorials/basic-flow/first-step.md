@@ -1,11 +1,11 @@
 ---
 title: 3. Your first step
 eyebrow: BasicFlow tutorial
-lede: A working step needs two methods. Everything else in the Step contract is opt-in, and BasicFlow contains two steps that prove it.
+lede: A working step needs two methods. Everything else in the AgentStep contract is opt-in, and BasicFlow contains two steps that prove it.
 source: pico-demo/src/myflow/basic-flow/concur-step3.ts, pico-demo/src/myflow/basic-flow/concur-step4.ts
 ---
 
-`Step` exposes a large surface — entry and exit hooks, restore, crossing, tool
+`AgentStep` inherits the shared workflow hooks and adds chat hooks — entry and exit hooks, restore, crossing, tool
 dispatch, structured output, nested execution. Almost all of it has a working default.
 The smallest useful step overrides exactly two methods, and BasicFlow ships two of
 them so you can see the floor before the ceiling.
@@ -23,7 +23,7 @@ them so you can see the floor before the ceiling.
 header and imports:
 
 ```ts
-export class ConcurStep3 extends Step {
+export class ConcurStep3 extends AgentStep {
   constructor(flow: Flow) {
     super(flow);
   }

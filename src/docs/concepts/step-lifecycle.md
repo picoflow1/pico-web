@@ -16,21 +16,21 @@ those are three different events.
 
 ## Hook map
 
-This table covers every override hook in the [Step reference](/docs/reference/step/#override-hooks).
+This table covers shared hooks and the chat-specific hooks on `AgentStep`. See the [Step and AgentStep reference](/docs/reference/step/#override-hooks).
 It describes timing; the reference holds signatures and return contracts.
 
 | Phase | Hook | When the framework calls it |
 | --- | --- | --- |
-| Configuration | `configLlmCallPolicy()` | During ordinary Step bootstrap validation, and when resolving effective policy for model calls; inherits the Flow policy |
-| Execution-kind checks | `isLogic()` | During model validation and runner dispatch; extend `LogicStep` rather than override it directly |
-| Tool registration | `defineTool()` | During Flow tool composition after hydration, for every registered Step; DecisionSteps also query it during configuration validation |
+| Configuration | `configLlmCallPolicy()` | During agent bootstrap validation, and when resolving effective policy for model calls; inherits the Flow policy |
+| Dispatch | Execution class | `AgentStep` uses `LlmRunner`, `LogicStep` uses `LogicRunner`, and `DecisionStep` uses `DecisionRunner` |
+| Tool registration | `defineTool()` | During Flow tool composition after hydration, for every registered agent and for the flow |
 | New session | `onStart()` | Once for the initial Step of a newly created session |
 | Restore | `onRestore()` | On the current Step when a running session is rehydrated |
 | Activation | `onEnter()` | Via default `onStart()`, on entry through a different top-level Step, or before nested execution |
 | Message hand-off | `onCrossing()` | Via default `onStart()` and the runner's cross-step message path |
-| Model-call preparation | `useTool()` | While resolving exposed tools or checking tool availability; DecisionSteps also query it to reject chat-tool configuration |
+| Model-call preparation | `useTool()` | While resolving exposed tools or checking tool availability |
 | Model-call preparation | `getPrompt()` | When preparing the chat-model call; also used by the Decision runner |
-| Model-call preparation | `structOutputSchema()` | After binding tools, before invoking the chat model; DecisionSteps also query it to reject structured chat output |
+| Model-call preparation | `structOutputSchema()` | After binding tools, before invoking the chat model |
 | Candidate validation | `checkResponse()` | For a usable, unblocked model candidate, before tool dispatch or `onResponse()` |
 | Final model response | `onResponse()` | After a candidate is accepted and has no tool calls |
 | Invocation-error retry | `shouldRetryLlmError()` | When an ordinary chat-model invocation throws |
@@ -50,14 +50,14 @@ below explain entry and exit timing, followed by the execution and recovery path
 ## Configuration and tool registration
 
 For each engine invocation, the Flow constructs its registered Steps through `defineSteps()`.
-Before session hydration, it resolves model selections and validates ordinary Steps' effective
-call policies. `configLlmCallPolicy()` supplies a Step override of the Flow policy; it can be
+Before session hydration, it resolves model selections and validates agents' effective
+call policies. `configLlmCallPolicy()` supplies an agent override of the flow policy; it can be
 queried again during execution, so it must not assume hydrated state during bootstrap.
-Step model overrides come from `useModel()` and persisted model settings rather than a
-Step `configModel()` override hook.
+Agent model overrides come from `useModel()` and persisted model settings rather than a
+step-level `configModel()` override hook.
 
 After the initial Step's `onStart()` or the restored current Step's `onRestore()`, the Flow
-composes its tool registry. It calls `defineTool()` on **every registered Step**, then on the
+composes its tool registry. It calls `defineTool()` on every registered `AgentStep`, then on the
 Flow, and combines those definitions into a shared registry. A Step does not have
 to become active for its tools to be registered. Registration repeats on each engine invocation.
 
@@ -256,10 +256,10 @@ In a durable root `runSteps()` batch, a worker can suspend while others finish. 
 ## Model-call and response lifecycle
 
 The shared runner dispatches to chat, logic, or decision execution according to the Step's
-kind. For an ordinary chat-model Step, one execution pass follows this order:
+class. For an `AgentStep`, one execution pass follows this order:
 
 ```text
-resolve Flow + Step call policy and effective model
+resolve Flow + AgentStep call policy and effective model
   -> cross-step checkpoint and onCrossing(), when applicable
   -> obtainTools(): useTool() + decorated tool names
   -> getPrompt(): install the system message
@@ -293,7 +293,7 @@ without first passing through `onResponse()`.
 
 ### Logic and decision execution
 
-`LogicStep` executes `stepLogic()` without a chat-model call. Its activation and crossing
+`LogicStep` executes `runLogic()` without a chat-model call. Its activation and crossing
 behaviour still applies, but chat tool selection, structured output, candidate validation,
 and chat-model recovery hooks do not run. See
 [LogicStep and terminal Steps](/docs/reference/logic-and-terminal-steps/).
@@ -313,7 +313,7 @@ full contracts are in the
 At the end of normal Flow execution, the Flow reads `isEnd()` from its **current** Step to
 set the response's `completed` field. The default checks whether the session's `runStatus`
 is `completed`. `isEnd()` reports completion; returning `true` from a custom override does
-not itself mark the stored session completed. Use `finish(...)`, `sessionCompleted()`, or
+not itself mark the stored session completed. Use `finish(...)`, `flow.markCompleted()`, or
 the terminal Step's completion behaviour to update that state.
 
 The engine then saves the session, including Step state, model overrides, memory, and Flow
@@ -324,26 +324,26 @@ across many turns without exiting. See
 
 ## Failure and recovery lifecycle
 
-Activation is only part of the lifecycle. During an ordinary chat-model Step's execution,
+Activation is only part of the lifecycle. During an agent step's execution,
 PicoFlow also gives the Step a chance to retry or recover from model failures. Each hook
-runs on the executing Step first; delegation lets the Flow supply a shared policy.
+runs on the executing agent first; delegation lets the Flow supply a shared policy.
 
 ```text
 model invocation
   -> ordinary invocation error
-       -> Step.shouldRetryLlmError(context)
+       -> AgentStep.shouldRetryLlmError(context)
        -> undefined: Flow.shouldRetryLlmError(context)
        -> undefined: framework retry default
        -> retry if permitted and an attempt remains
   -> empty response or checkResponse() returns true
        -> retry if an attempt remains (no shouldRetryLlmError() call)
   -> retries declined or exhausted without an accepted response
-       -> Step.onLlmError(context)
+       -> AgentStep.onLlmError(context)
        -> null: Flow.onLlmError(context)
        -> both null: propagate the error
 
 provider refusal or safety block (separate path)
-  -> Step.onLlmBlocked(context)
+  -> AgentStep.onLlmBlocked(context)
   -> null: Flow.onLlmBlocked(context)
   -> both null: propagate the block
 ```

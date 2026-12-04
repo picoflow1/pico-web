@@ -98,7 +98,7 @@ description: PicoFlow is a platform for building customer-facing AI conversation
     <div class="code-card" aria-label="A PicoFlow step, in TypeScript">
       <div class="code-card__bar"><span>hotel-flow/explore-step.ts</span><span>TypeScript</span></div>
       {% set heroCode %}
-export class ExploreStep extends Step {
+export class ExploreStep extends AgentStep {
   getPrompt() {
     return `${HotelPrompt.Role}
       Collect dates, then call capture_choices.`;

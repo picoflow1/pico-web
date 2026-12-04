@@ -19,8 +19,16 @@ npm install @picoflow/core
 yarn add @picoflow/core
 ```
 
-The published package version is 1.1.2. Pin it explicitly rather than floating a caret
-range while you are still learning the API surface.
+The examples in this documentation use a build that exports `AgentStep`. Verify your
+installed package with:
+
+```sh
+node --input-type=module -e "import { AgentStep } from '@picoflow/core'; console.log(AgentStep.name)"
+```
+
+If your installed version predates `AgentStep`, use the linked source build described in
+[Run the demo app](/docs/get-started/run-the-demo/) or install a release that exports it.
+For existing applications, see the [AgentStep migration guide](/docs/guides/migration/#migrating-chat-steps-to-agentstep).
 
 ## Runtime requirements
 

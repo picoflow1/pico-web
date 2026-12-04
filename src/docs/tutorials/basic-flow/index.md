@@ -74,7 +74,7 @@ only the default cursor; `initialStep()` overrides it here.
 | `ConcurStep2` | `concur-step2.ts` | class default | flow default | Nesting from `onEnter()` |
 | `ConcurStep3` | `concur-step3.ts` | class default | flow default | The minimum viable step: prompt plus `onResponse` |
 | `ConcurStep4` | `concur-step4.ts` | class default | flow default | The same, reached from a different parent hook |
-| `PresidentStep` | `president-step.ts` | `president` | flow default | An alternate entry point driven by `config`, and `sessionCompleted()` |
+| `PresidentStep` | `president-step.ts` | `president` | flow default | An alternate entry point driven by `config`, and `Flow.markCompleted()` |
 | `FavoritesStep` | `favorites-step.ts` | `favorite` | flow default | Prompt files, `onCrossing()`, and routing from `onResponse()` without tools |
 | `TerminateSessionStep` | framework | `temp` | flow default | The built-in terminal step |
 

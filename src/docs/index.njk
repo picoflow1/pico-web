@@ -20,7 +20,7 @@ permalink: /docs/
 	<div class="cards cards--3">
 		<a class="card" href="/docs/get-started/first-flow/">
 			<span class="card__title">Your first conversational flow</span>
-			<span class="card__body">Define a <code>Flow</code>, register one <code>Step</code>, wire a provider, and send the first customer message. About five minutes.</span>
+			<span class="card__body">Define a <code>Flow</code>, register an <code>AgentStep</code>, wire a provider, and send the first customer message. About five minutes.</span>
 		</a>
 		<a class="card" href="/docs/concepts/">
 			<span class="card__title">Core concepts</span>
@@ -47,7 +47,7 @@ permalink: /docs/
 	<h2>What a step looks like</h2>
 	<div class="prose">
 		{% set dobCode %}
-export class DOBStep extends Step {
+export class DOBStep extends AgentStep {
   public defineTool(): ToolType[] {
     return [{
       name: "dob",

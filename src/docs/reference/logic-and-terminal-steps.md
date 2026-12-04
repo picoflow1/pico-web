@@ -5,7 +5,7 @@ lede: "The two specialised Step base classes PicoFlow ships: a deterministic ste
 source: pf/src/picoflow/flow/logic-step.ts
 ---
 
-Both classes are ordinary `Step` subclasses. They are registered in `defineSteps()` like any
+`LogicStep` extends `Step` directly. `TerminateSessionStep` extends `AgentStep`. They are registered in `defineSteps()` like any
 other step, and they participate in the same cursor, state, memory, and sequence machinery.
 
 ## LogicStep
@@ -13,24 +13,22 @@ other step, and they participate in the same cursor, state, memory, and sequence
 ```ts
 export abstract class LogicStep extends Step {
   constructor(flow: Flow);
-  public isLogic(): boolean;                     // always true
   abstract runLogic(): Promise<LogicResponseType>;
 }
 ```
 
-A logic step never calls a model. When the runner reaches a step whose `isLogic()` is `true`,
-it hands control to `LogicRunner` before building a prompt, a tool list, or a model instance.
+PicoFlow dispatches `LogicStep` to `LogicRunner`, which runs application code without a chat-model call.
 
 ### runLogic()
 
 ```ts
 abstract runLogic(): Promise<LogicResponseType>;
 
-type LogicResponseType = StepResponseType | StepTarget;
+type LogicResponseType = StepResponseType | StepTarget | FinishResponse
+  | DirectResult | ApprovalRequest | DurableParallelBatchRequest;
 ```
 
-The return type is identical to a tool handler's, minus any use for tool feedback. Return a
-`Step` class, a registered step name, or a transition object.
+Return a step class, a registered step name, a transition, or a control response such as `finish()` or `requestApproval()`.
 
 ```ts
 export class RouteByTierStep extends LogicStep {
@@ -43,10 +41,7 @@ export class RouteByTierStep extends LogicStep {
 }
 ```
 
-Because `runLogic()` is abstract, a `LogicStep` subclass that does not implement it will not
-compile. Extending `LogicStep` is also the only supported way to make `isLogic()` true —
-overriding it on a plain `Step` sends the turn into `LogicRunner`, which throws
-`Current step '<name>' is not a logic step.`
+A concrete `LogicStep` implements `runLogic()`. PicoFlow chooses its runner by class.
 
 ### Destination-state semantics
 
@@ -65,7 +60,7 @@ logic step that produced them. The `tool` field is meaningless here — there is
 answer — and is ignored.
 
 After applying the transition, the runner inspects the new step. If it is another logic step,
-`LogicRunner` recurses; otherwise it hands off to `LlmRunner`.
+`LogicRunner` recurses. Other destinations go through shared dispatch to the agent or decision runner.
 
 <div class="callout callout--danger"><span class="callout__title">A logic step must move the cursor</span><p><code>LogicRunner</code> loops while the executing step is a logic step. Returning the current logic step, or building a cycle of logic steps that never reaches a model step, produces unbounded recursion inside a single HTTP turn. Always route to a different step.</p></div>
 
@@ -76,12 +71,12 @@ After applying the transition, the runner inspects the new step. If it is anothe
 - The step's memory namespace still receives an entry — the incoming message, or a synthesised
   `HumanMessageEx(step, 'Continue to step:<name>')` — so the sequence remains readable.
 - `Flow.bootstrap()` skips model validation for logic steps, and a logic step never persists a
-  model override in its step document. Calling `useModel(...)` on one has no persisted effect.
+  model override in its step document. Configure chat models on `AgentStep` instances.
 
 ## TerminateSessionStep
 
 ```ts
-export class TerminateSessionStep extends Step {
+export class TerminateSessionStep extends AgentStep {
   constructor(flow: Flow);
   public onCrossing(_userMessage, priorStep?: string): MessageTypes;
   public isEnd(): boolean;                            // always true
@@ -137,11 +132,11 @@ Exposing the name with `useTool(["terminate_session"])` without a handler is not
 runner logs `missing tool handler: terminate_session`, returns a success tool message, and the
 cursor does not move.
 
-## sessionCompleted() versus a terminal step
+## Direct completion versus a terminal step
 
 Both mark the session document `completed`. They differ in what the user sees.
 
-| | `go(TerminateSessionStep)` | `sessionCompleted()` |
+| | `go(TerminateSessionStep)` | `flow.markCompleted()` |
 | --- | --- | --- |
 | Cursor | Moves to the terminal step | Stays where it is |
 | Model call | One more turn, producing a closing message | None triggered by the call itself |
@@ -149,8 +144,8 @@ Both mark the session document `completed`. They differ in what the user sees.
 | Content type | Inherited from the prior step through `onCrossing` | Unchanged |
 | Fits | Conversational flows that owe the user a goodbye | Workers, one-shot flows, batch coordinators |
 
-`Flow.markCompleted()` is the flow-level equivalent of `Step.sessionCompleted()`; both write
-`runStatus = 'completed'` on the session document.
+`Flow.markCompleted()` writes `runStatus = 'completed'` on the session document. Only the
+top-level flow can mark it complete.
 
 A completed session does not resume. `FlowSession.fetch()` treats `completed` and `aborted`
 documents as unusable and creates a new session, so the caller receives a new
